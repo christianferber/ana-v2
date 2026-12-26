@@ -1,3 +1,40 @@
+# Freigabe 2.07.00 – 26.12.2026
+
+Für 2.07.00 bestanden alle 32 Freigabeprüfungen, die Syntaxprüfung und der
+reguläre Praxislauf mit lokaler Datenkopie. Der Lauf umfasste Buchungsmanagement,
+Statistiken, Einstellungen, Referenzabrechnung, Word- und PDF-Erzeugung sowie
+manuelle und automatische Vollsicherung. Der Originalbestand blieb unverändert.
+Test-App, Fenster und Testbrowser wurden vollständig beendet.
+
+Serienbrief (26.12.): Lokaler Test mit 89 Briefen bestanden. Reihenfolge,
+Absatztexte, Fettdruck und Abschnittswechsel ab dem zweiten Brief sowie
+Fortschritt bis 100 % geprüft. Mitgliedervergleich und Buttonprüfung bestanden.
+Keine visuelle Kontrolle in Word oder im laufenden Dialog für diese Änderung.
+
+Windows-Paket 2.07.00 bestanden. Mit neutraler INI erschienen Hinweis und
+Ordnerwahl. Ein Abbruch ließ die INI unverändert und legte keine Datenordner an.
+Mit lokaler Datenkopie startete die EXE maximiert mit Version 2.07. Schließen
+über das Fenster-X, Fortschritt, vollständige ZIP-Sicherung einschließlich INI
+und Prozessende bestanden. Alle acht Dateien des Downloadordners stimmen
+per SHA-256 mit dem geprüften ZIP überein.
+
+## Frühere Prüfungen vor dem Paketbau am 26.12.2026
+
+Nach Umstellung der Pfadwahl auf die erste Position wurde der vollständige Praxislauf
+einschließlich Reihenfolge und beider Sicherungsarten erneut bestanden.
+
+Alle 32 gebündelten Prüfungen und die Syntaxprüfung bestanden. Der vollständige
+Praxislauf mit einer lokalen Kopie bestand einschließlich Doppelklick im Mitgliederraster,
+Symbol und Beschriftung der Buchungsvorlagen, Einstellungsdialog, Abrechnungsreferenz,
+Word/PDF, relativem Sicherungsziel und gespeicherter Mindestanzahl 3. Manuelle und
+automatische ZIP-Sicherung beim Schließen vollständig. Originalbestand unverändert.
+
+Der Ordnerdialog wurde mit simulierter Auswahl und Abbruch geprüft. Die Aufbewahrung
+wurde mit eigenen und fremden Archiven beiderseits der Wochenfrist geprüft.
+Keine neue EXE erstellt oder getestet. Die erste parallele Prozessprüfung wurde durch
+die Startsperre blockiert. Im ersten Praxislauf erwartete der Test alle Kontrollkästchen
+aktiv. Nach expliziter Auswahl der neuen Option liefen beide Prüfungen nacheinander durch.
+
 # Quellbuild 2.06.02 – 17.11.2026
 
 Alle 32 gebündelten Prüfungen und die Syntaxprüfung waren erfolgreich. Die Buildnummer ist die einzige Codeänderung seit dem unten dokumentierten regulären Praxislauf. Der Praxislauf nutzte die reguläre Word-Anbindung und ausschließlich lokale Beispieldaten.

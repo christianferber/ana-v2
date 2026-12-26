@@ -1,5 +1,15 @@
 # Technisches Änderungsprotokoll
 
+## 2.07.00 – 26.12.2026
+
+- Serienbrief mit ButtonFortschritt und NiceGUI-Hintergrundausführung. Der erste Einzelbrief dient als Basis für _gesamt.docx. Weitere formatierte Briefinhalte derselben Vorlage folgen als neue Word-Abschnitte mit Seitenwechsel.
+
+- Die relative Pfadwahl steht als erste Sicherungsoption direkt unter der Ordnerauswahl.
+
+- Python und EXE prüfen vor der Startanzeige die sieben Datenordner. Die native Ordnerwahl und ein bestätigter Wechsel in den Einstellungen ergänzen fehlende Ordner. Relative Pfade verwenden das Startverzeichnis des Programms.
+- Die ZIP-Sicherung speichert auf Wunsch relative Ziele. Beim Aufräumen zählt die neue Sicherung zur Mindestanzahl. Ältere Archive zählen nur bei passender Arbeitsordnerkennung. Ohne Mindestanzahl gilt weiterhin die Wochenfrist.
+- Die Menübreite beträgt 260 Pixel. Das Mitgliederraster sperrt direkte Eingaben, die Bearbeitungsdialoge bleiben erhalten.
+
 <!-- Änderung: Technische Details aus den Endbenutzer-Release-Notes hierher verschoben. -->
 
 Dieses Protokoll dokumentiert interne Umbauten, technische Fehlerkorrekturen,

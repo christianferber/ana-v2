@@ -2,7 +2,9 @@
 # Änderung: Änderungsprotokoll ergänzen; vorhandene Fachlogik unverändert ausführen.
 from anwendung.aenderungsprotokoll import aenderungen_protokollieren
 from anwendung.datenhaltung import import_csv_inhalt, check_ordner_exists, datei_speichern
-from nicegui import events, ui
+# Änderung: Serienbrief wie PDF mit Fortschritt im Button ausführen.
+from nicegui import events, ui, run
+from anwendung.buttonfortschritt import ButtonFortschritt
 # Änderung: Listenexporte sperren und Fehler über den UI-Kontext zurückmelden.
 from anwendung.exportsteuerung import export_start_absichern, export_hintergrund_absichern
 import threading
@@ -14,7 +16,7 @@ from pathlib import Path
 from datetime import datetime
 from mailmerge import MailMerge
 # Änderung nach 2.049: Explizite Fettmarkierungen im Serienbrief auswerten.
-from anwendung.serienbrief_formatierung import fettmarkierungen_anwenden
+from anwendung.serienbrief_formatierung import fettmarkierungen_anwenden, brief_anhaengen
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_ORIENT
@@ -1134,18 +1136,19 @@ class MitgliederOberflaeche:
 
         def serienbrief_erstellen(betreff, text):
             mergestring = {}
-            progress_akt = 0
-            time.sleep(1)
-            progress_step = 100/len(self.mitglieder_tabelle)
-            self.mgl_progress.classes(remove='invisible')
+            # Änderung: Reihenfolge beim Start festhalten, letzten Schritt fürs Gesamtdokument reservieren.
+            mitglieder = list(self.mitglieder_tabelle)
+            if not mitglieder:
+                raise ValueError("Keine Mitglieder für den Serienbrief ausgewählt.")
+            gesamt = None
+            anzahl = 0
 
             # Vorhandensein Vorlage prüfen
             serienbrief_daten = {}
             serienbrief_vorlage = self.anwendung.ordner_vorlagen + "\\" + "Vorlage-Serienbrief.docx"
             pfad_serienbrief_vorlage = Path(serienbrief_vorlage)
             if not pfad_serienbrief_vorlage.exists(): 
-                ui.notify('Bitte Serienbrief-Vorlage ' + serienbrief_vorlage + ' ablegen.', type="info")
-                return
+                raise ValueError('Bitte Serienbrief-Vorlage ' + serienbrief_vorlage + ' ablegen.')
 
             # Datum für Brief mit Punkten
             datum_brief = datetime.now().strftime("%d.%m.%Y")
@@ -1155,14 +1158,13 @@ class MitgliederOberflaeche:
                 os.makedirs(self.ordner_serienbrief)
             else:
                 self.anwendung.dateien_in_ordner_loeschen(self.ordner_serienbrief)
-            for mitglied in self.mitglieder_tabelle:
+            for mitglied in mitglieder:
                 serienbrief_felder = ["Ident","Name", "Vorname", "Straße", "Hausnummer", "Postleitzahl", "Wohnort", "Anrede-Geschlecht", "Anrede-Formal", "Anrede-Name"]
-                for key,value in self.mitglieder_tabelle[0].items():
+                for key,value in mitglieder[0].items():
                     if key in serienbrief_felder:
                         serienbrief_daten[key] = value
                 if len(serienbrief_daten) != len(serienbrief_felder):
-                    ui.notify("Die Filterliste enthält nicht alle notwendigen Felder für den Serienbrief.", type="info")
-                    return
+                    raise ValueError("Die Filterliste enthält nicht alle notwendigen Felder für den Serienbrief.")
             
                 # Ersetzt Variablen im Text, die mit %[Variable]% identifiziert werden. Es kann da bei jedes Tabellenfeld verwendet werden. 
                 # Wenn eine Variable nicht einem Tabellenfeld entspricht, wird sie nicht ersetzt
@@ -1194,20 +1196,36 @@ class MitgliederOberflaeche:
                     prefix = "str" + mitglied["Reihenfolge Straße"] + "-"
                 datei_serienbrief = prefix + "Brief-" + mitglied["Name"].replace(" ","-") + "-" + mitglied["Vorname"] + ".docx"            
                 document.write(self.ordner_serienbrief + "\\" + datei_serienbrief)
-                progress_akt += progress_step
-                self.mgl_progress.set_value(int(progress_akt))
+                # Änderung: Den ersten Brief als Basis verwenden, alle weiteren direkt anhängen.
+                if gesamt is None:
+                    gesamt = Document(pfad_ordner_serienbrief / datei_serienbrief)
+                else:
+                    brief_anhaengen(gesamt, document)
+                document.close()
+                anzahl += 1
+                self.serienbrief_progress.set_value(100 * anzahl // (len(mitglieder) + 1))
 
+            # Änderung: Gleiche Vorlage und Felder, je Brief ein neuer Word-Abschnitt ab der nächsten Seite.
+            gesamt.save(pfad_ordner_serienbrief / '_gesamt.docx')
+            self.serienbrief_progress.set_value(100)
 
-        def serienbrief_process(betreff,text):
+        async def serienbrief_process(betreff,text):
             # Datum für Ordner und Datei mit Strichen
             datum_aktuell = datetime.now().strftime("%Y-%m-%d")
             self.ordner_serienbrief = self.anwendung.ordner_downloads + "\\" + "Serienbrief-" + datum_aktuell + "-" + betreff.replace(" ","-") + "\\word"
             ui.notify("Serienbriefe werden unter " + self.ordner_serienbrief + " abgelegt.", type="info")
             dialog.close()
-            self.mgl_progress.set_value(0)
-            self.mgl_progress.classes(remove='invisible')
-            serienbrief_background = threading.Thread(target=serienbrief_erstellen, args=(betreff,text,))
-            serienbrief_background.start()
+            # Änderung: Fehler im Dialogkontext melden und parallele Starts verhindern.
+            self.button_serienbrief.disable()
+            self.serienbrief_progress.set_value(0)
+            self.serienbrief_progress.classes(remove='invisible')
+            try:
+                await run.io_bound(serienbrief_erstellen, betreff, text)
+            except Exception as fehler:
+                self.serienbrief_progress.classes('invisible')
+                ui.notify(f"Serienbrief konnte nicht erstellt werden. {fehler}", type="negative")
+            finally:
+                self.button_serienbrief.enable()
 
 
         with ui.dialog().style("width: 800px; height: 600px; max-width: none") as dialog:
@@ -1254,6 +1272,9 @@ class MitgliederOberflaeche:
             self.button_word_export = ui.button('Word Export', icon='file_download', on_click=self.anwendung.mitglieder_word_download)
             self.button_word_export.disable()
             self.button_serienbrief = ui.button('Serienbrief', icon='keyboard', on_click=self.anwendung.serienbrief_dialog)
+            # Änderung: Eigene Anzeige unabhängig von den Listenexporten.
+            self.serienbrief_progress = ButtonFortschritt(self.button_serienbrief)
+            self.serienbrief_progress.anzeige.props('aria-label="Serienbrief-Fortschritt"')
             self.button_email = ui.button('E-Mail', icon='email')
             self.button_email.disable()
             self.mgl_progress = ui.circular_progress(min=0, max=100, color="black").classes('invisible')
@@ -1268,8 +1289,9 @@ class MitgliederOberflaeche:
             self.button_loeschen.disable()
             self.button_anschluss = ui.button('Anschlussnehmer ändern',icon='change_circle', on_click=self.anwendung.anschluss_aendern)
             self.button_anschluss.disable()
+        # Änderung: Bearbeitung ausschließlich im Mitgliederdialog.
         self.mitglieder_grid = ui.aggrid({
-            'defaultColDef': {'flex': 1, 'editable': True, 'resizable': True, 'wrapHeaderText': True, 'autoHeaderHeight': True},
+            'defaultColDef': {'flex': 1, 'editable': False, 'resizable': True, 'wrapHeaderText': True, 'autoHeaderHeight': True},
             'columnDefs': columns,
             'rowData': table,
             'domLayout': 'autoHeight',

@@ -5,7 +5,7 @@ import configparser
 from pathlib import Path
 from nicegui import app, ui
 import webview
-from anwendung.einstellungen import ini_datei_schreiben, arbeitsordner_relativ
+from anwendung.einstellungen import ini_datei_schreiben, arbeitsordner_relativ, datenstruktur_anlegen
 # Änderung nach 2.049: Bestehende Eingaben und Aktionen verständlicher anordnen.
 from anwendung.einstellungen_layout import einstellungen_gestalten
 # Änderung nach 2.05.00: Neue Sicherungsoptionen vor dem Speichern prüfen und in INI ergänzen.
@@ -80,9 +80,17 @@ class EinstellungenOberflaeche:
             # Änderung: Bestehende Programm- und Betreibereinstellungen bleiben unverändert.
             sicherungskonfiguration_ergaenzen(self, config)
             # Änderung für v2: Nur der Dateizugriff ist ausgelagert; Dialogablauf bleibt bestehen.
+            # Änderung: Erst beim Bestätigen eines neuen Arbeitsordners ergänzen.
+            wechsel = Path(self.anwendung.arbeitsordner or '.').resolve() != Path(self.ini_arbeitsordner.text or '.').resolve()
+            if wechsel:
+                try:
+                    datenstruktur_anlegen(self.ini_arbeitsordner.text or '.')
+                except OSError as fehler:
+                    ui.notify(str(fehler), type='negative')
+                    return
             ini_datei_schreiben(self.anwendung.ini, config)
             # Änderung: Eine andere Schreibweise desselben Ordners benötigt keinen Neustart.
-            if Path(self.anwendung.arbeitsordner or '.').resolve() != Path(self.ini_arbeitsordner.text or '.').resolve():
+            if wechsel:
                 self.dialog_neustart.open()
             self.dialog_einstellungen.close()
 

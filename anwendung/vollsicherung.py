@@ -30,12 +30,18 @@ def einstellungen_lesen(ini):
         aufraeumen = str(werte.get('Aufraeumen', 'nein')).lower() in ('ja', 'yes', 'true', '1')
     except ValueError:
         raise ValueError('Die Aufbewahrung muss zwischen 1 und 520 ganzen Wochen liegen.') from None
-    return dict(ordner=werte.get('Ordner', ''), automatisch=automatisch,
+    # Änderung: Alte Konfigurationen behalten die bisherige Wochenregel.
+    minimum = int(werte.get('Mindestanzahl', '0'))
+    return dict(mindestanzahl=minimum, ordner=werte.get('Ordner', ''), automatisch=automatisch,
                 aufraeumen=aufraeumen, wochen=wochen)
 
 
 def einstellungen_pruefen(werte, arbeitsordner):
     # Änderung: Vor dem Speichern und Sichern verständliche Eingabefehler abfangen.
+    # Änderung: Nur ganze, nicht negative Mindestmengen zulassen.
+    minimum = werte.get('mindestanzahl', 0)
+    if minimum is None or not float(minimum).is_integer() or float(minimum) < 0:
+        raise ValueError('Die Mindestanzahl muss eine ganze Zahl ab 0 sein.')
     zahl = float(werte['wochen'])
     if not zahl.is_integer() or not 1 <= zahl <= 520:
         raise ValueError('Die Aufbewahrung muss zwischen 1 und 520 ganzen Wochen liegen.')
@@ -44,7 +50,8 @@ def einstellungen_pruefen(werte, arbeitsordner):
             raise ValueError('Bitte einen Sicherungsordner auswählen.')
         return
     ziel = Path(werte['ordner']).expanduser()
-    if not ziel.is_absolute():
+    # Änderung: Relative Pfade ab Programmordner, keine laufwerksrelativen Angaben.
+    if ziel.anchor and not ziel.is_absolute():
         raise ValueError('Bitte einen vollständigen Sicherungsordner auswählen.')
     if ziel.resolve() == Path(arbeitsordner).resolve():
         raise ValueError('Arbeitsordner und Sicherungsordner müssen verschieden sein.')
@@ -169,13 +176,15 @@ def vollsicherung_erstellen(arbeitsordner, ini, werte, fortschritt=lambda wert, 
         except OSError:
             kandidaten = []
             warnungen += 1
-        for datei in kandidaten:
+        # Änderung: Die neue Sicherung zählt mit. Nur eigene Archive nach Alter zählen.
+        behalten = int(werte.get('mindestanzahl', 0)) - 1
+        for datei in sorted(kandidaten, reverse=True):
             # Änderung: Keine fremden ZIPs, Unterordner oder verlinkten Dateien löschen.
             if datei == archiv or not ARCHIVNAME.fullmatch(datei.name) or datei.is_symlink() or not datei.is_file():
                 continue
             try:
                 datum = datetime.strptime(datei.name, 'ANA-Vollsicherung-%Y%m%d-%H%M%S-%f.zip')
-                if datum < grenze:
+                if datum < grenze or behalten > 0:
                     # Änderung: Der Dateiname allein genügt nicht als Löschberechtigung.
                     with ZipFile(datei) as alt:
                         info = alt.getinfo('Sicherungsinformation.json')
@@ -183,7 +192,10 @@ def vollsicherung_erstellen(arbeitsordner, ini, werte, fortschritt=lambda wert, 
                             continue
                         metadaten = json.loads(alt.read(info))
                     if isinstance(metadaten, dict) and metadaten.get('format') == 1 and metadaten.get('arbeitsordner_kennung') == kennung:
-                        datei.unlink()
+                        if behalten > 0:
+                            behalten -= 1
+                        elif datum < grenze:
+                            datei.unlink()
             except (OSError, ValueError, KeyError, BadZipFile):
                 warnungen += 1
     fortschritt(1, 'Sicherung abgeschlossen.')

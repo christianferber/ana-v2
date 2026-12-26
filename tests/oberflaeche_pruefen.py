@@ -75,7 +75,8 @@ def app_starten(ordner):
         anzeige._fenster = fenster_pruefen
         return anzeige
     programm.Startanzeige = anzeige_anlegen
-    programm.main()
+    # Änderung: Echten Start mit der isolierten Konfiguration prüfen.
+    programm.starten(ana.ini)
 
 
 def bestand(daten):
@@ -121,6 +122,9 @@ def _testen(prozesse, rueckverguetung=False):
     shutil.copytree(daten, kopie)
     # Änderung nach 2.06.00: Neue Tools mit eigenen Einstellungen in der Testkopie prüfen.
     from tests.buchungsmanagement_oberflaeche import vorbereiten
+    # Änderung: Testkopie als vollständig eingerichteten Ordner vorbereiten.
+    from anwendung.einstellungen import datenstruktur_anlegen
+    datenstruktur_anlegen(kopie)
     vorbereiten(BASIS, kopie)
     if rueckverguetung:
         # Änderung für v2: Praxistest auf einen vorhandenen Datensatz begrenzen.
@@ -309,6 +313,12 @@ def _testen(prozesse, rueckverguetung=False):
             SCHRITT = 'Buchungsmanagement und einzeilige Navigation'
             from tests.buchungsmanagement_oberflaeche import pruefen as tools_pruefen
             warten("Boolean(document.querySelector('.ana-nav'))")
+            # Änderung: Auch ein Doppelklick darf keinen Zell-Editor öffnen.
+            zelle = "document.querySelector('.ag-center-cols-container .ag-row .ag-cell')"
+            warten("Boolean(" + zelle + ")")
+            js("(" + zelle + ").dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))")
+            time.sleep(.3)
+            assert not js("Boolean(document.querySelector('.ag-cell-inline-editing'))")
             tools_pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl)
             # Änderung nach 2.049: Neue Statistik mit zwei lokalen Abnehmern im Browser bedienen.
             if not rueckverguetung:
@@ -442,12 +452,14 @@ def _testen(prozesse, rueckverguetung=False):
                 assert js("document.querySelector('.ana-backup-settings').innerText.includes('Jetzt sichern')")
                 assert js("document.querySelector('.ana-backup-settings').innerText.includes('Bei Programmbeendigung sichern')")
                 assert js("document.querySelector('.ana-backup-retention').getClientRects().length === 0")
-                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[1]")
+                # Änderung: Pfadwahl zuerst, Aufräumen an dritter Stelle.
+                assert js("document.querySelector('.ana-backup-settings .q-checkbox').textContent.includes('Pfad relativ zum Programmordner speichern')")
+                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[2]")
                 warten("document.querySelector('.ana-backup-retention').getClientRects().length > 0")
                 eingabe('Aufbewahrung in Wochen', 6)
-                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[1]")
+                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[2]")
                 warten("document.querySelector('.ana-backup-retention').getClientRects().length === 0")
-                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[1]")
+                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[2]")
                 warten("document.querySelector('.ana-backup-retention').getClientRects().length > 0")
                 assert js("document.querySelector('.ana-backup-retention input').value") == '6'
                 einstellungstab('Darstellung')
@@ -624,22 +636,27 @@ def _testen(prozesse, rueckverguetung=False):
                 js("(()=>{const e=document.querySelector('.ana-backup-settings input');e.value="
                    + json.dumps(str(sicherungsziel)) + ";e.dispatchEvent(new Event('input',{bubbles:true}))})()")
                 time.sleep(1)
-                # Änderung: Beide Optionen sowie Wochen einstellen und tatsächlich in INI speichern.
+                # Änderung: Relative Pfadwahl und Mindestanzahl bis zur automatischen Sicherung prüfen.
+                from anwendung.einstellungen import arbeitsordner_relativ
+                relativ = arbeitsordner_relativ(sicherungsziel)
                 klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[0]")
                 klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[1]")
+                klicken("document.querySelectorAll('.ana-backup-settings .q-checkbox')[2]")
                 warten("document.querySelector('.ana-backup-retention').getClientRects().length > 0")
                 js("(()=>{const e=document.querySelector('.ana-backup-settings input[type=number]');e.value='8';e.dispatchEvent(new Event('input',{bubbles:true}))})()")
+                eingabe('Mindestanzahl der Sicherungen', 3)
                 time.sleep(1)
                 knopf('Speichern', "document.querySelector('.ana-settings-dialog')")
                 warten("!document.querySelector('.ana-settings-dialog')")
                 sicherungsconfig = ini_datei_lesen(run / 'ana.ini')['Sicherung']
-                assert sicherungsconfig['Ordner'] == str(sicherungsziel)
+                assert sicherungsconfig['Ordner'] == relativ
+                assert sicherungsconfig['Mindestanzahl'] == '3'
                 assert sicherungsconfig['BeiProgrammende'] == sicherungsconfig['Aufraeumen'] == 'ja'
                 assert sicherungsconfig['AufbewahrungWochen'] == '8'
                 knopf('Einstellungen')
                 einstellungstab('Datensicherung')
                 warten("Boolean(document.querySelector('.ana-backup-settings input'))")
-                assert js("document.querySelector('.ana-backup-settings input').value") == str(sicherungsziel)
+                assert js("document.querySelector('.ana-backup-settings input').value") == relativ
                 assert js("Array.from(document.querySelectorAll('.ana-backup-settings .q-checkbox')).every(e=>e.getAttribute('aria-checked')==='true')")
                 assert js("document.querySelector('.ana-backup-settings input[type=number]').value") == '8'
                 assert js("document.querySelector('.ana-backup-retention').getClientRects().length > 0")

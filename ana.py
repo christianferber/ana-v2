@@ -20,8 +20,15 @@ def main():
         oberflaeche_starten()
 
 
+def starten(ini='ana.ini'):
+    # Änderung: Erst nach der Ordnerprüfung Startanzeige und Datenzugriffe zulassen.
+    from anwendung.einstellungen import arbeitsordner_pruefen
+    if arbeitsordner_pruefen(ini):
+        main()
+
+
 if __name__ == '__main__':
     # Änderung für v2: Bisherigen Python-Befehl und den Start aus anderen Ordnern unterstützen.
     multiprocessing.freeze_support()
     os.chdir(Path(__file__).resolve().parent)
-    main()
+    starten()

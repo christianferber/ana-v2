@@ -12,7 +12,7 @@ import shutil
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 import anwendung.einstellungen_ui as modul
-from anwendung.einstellungen import ini_datei_lesen, ini_datei_schreiben, datenordner_anlegen, pfade_erstellen, arbeitsordner_relativ
+from anwendung.einstellungen import ini_datei_lesen, ini_datei_schreiben, arbeitsordner_pruefen, pfade_erstellen, arbeitsordner_relativ
 
 
 def ordneranlage_pruefen(basis, beispieldaten):
@@ -34,43 +34,31 @@ def ordneranlage_pruefen(basis, beispieldaten):
             config['Anwendung'] = {'Arbeitsordner': wert}
             ini_datei_schreiben(ini, config)
         pfad_setzen(str(daten))
-        # Änderung: Vorhandene Ordner dürfen keine mkdir-Aufrufe und keine Programmordner erzeugen.
-        with patch.object(Path, 'mkdir', side_effect=AssertionError('Vorhandener Ordner erneut angelegt')):
-            datenordner_anlegen(ini, programm)
-        assert not any((programm / name).exists() for name in namen)
+        # Änderung: Auswahl und Abbruch ohne echten Systemdialog nachstellen.
+        with patch('tkinter.Tk'), patch('tkinter.messagebox.showwarning') as hinweis, patch('tkinter.filedialog.askdirectory') as wahl:
+            assert arbeitsordner_pruefen(ini)
+            hinweis.assert_not_called()
+            neu = wurzel / 'neu'
+            pfad_setzen(str(neu))
+            wahl.return_value = ''
+            assert not arbeitsordner_pruefen(ini) and not neu.exists()
+            hinweis.assert_called_once()
+            neu.mkdir()
+            wahl.return_value = str(neu)
+            assert arbeitsordner_pruefen(ini)
+            assert all((neu / name).is_dir() for name in namen)
+            assert arbeitsordner_pruefen(ini) and wahl.call_count == 2
+            # Änderung: Eine Lücke im Bestand darf beim Abbruch nicht ergänzt werden.
+            (neu / namen[0]).rmdir()
+            wahl.return_value = ''
+            assert not arbeitsordner_pruefen(ini) and not (neu / namen[0]).exists()
+            ini.unlink()
+            wahl.return_value = ''
+            assert not arbeitsordner_pruefen(ini) and not ini.exists()
         assert vorher == {p.relative_to(daten): hashlib.sha256(p.read_bytes()).digest()
                           for p in daten.rglob('*') if p.is_file()}
-        # Änderung: Bei teilweise vorhandenem Ziel nur die Lücken ergänzen.
-        teilweise = wurzel / 'teilweise'
-        (teilweise / 'Datenbank').mkdir(parents=True)
-        marker = teilweise / 'Datenbank/bestand.txt'
-        marker.write_text('Lokaler Testbestand', encoding='utf-8')
-        zeit = marker.parent.stat().st_mtime_ns
-        pfad_setzen(str(teilweise))
-        datenordner_anlegen(ini, programm)
-        assert all((teilweise / name).is_dir() for name in namen)
-        assert marker.read_text(encoding='utf-8') == 'Lokaler Testbestand'
-        assert marker.parent.stat().st_mtime_ns == zeit
-        assert not any((programm / name).exists() for name in namen)
-        # Änderung: Auch einen fehlenden konfigurierten Basispfad am richtigen Ort erstellen.
-        neu = wurzel / 'neuer-pfad/arbeitsdaten'
-        pfad_setzen(str(neu))
-        inhalt = ini.read_bytes()
-        datenordner_anlegen(ini, programm)
-        assert all((neu / name).is_dir() for name in namen)
-        assert ini.read_bytes() == inhalt
-        assert not any((programm / name).exists() for name in namen)
-        # Änderung: Relative INI-Pfade beziehen sich auf den Programmordner.
-        pfad_setzen('../teilweise')
-        with patch.object(Path, 'mkdir', side_effect=AssertionError('Relativer Bestand erneut angelegt')):
-            datenordner_anlegen(ini, programm)
-        # Änderung: Leerer oder fehlender INI-Pfad verwendet ausschließlich den Programmordner.
-        pfad_setzen('')
-        datenordner_anlegen(ini, programm)
-        assert all((programm / name).is_dir() for name in namen)
-        ini.unlink()
-        with patch.object(Path, 'mkdir', side_effect=AssertionError('Programmordner erneut angelegt')):
-            datenordner_anlegen(ini, programm)
+        assert arbeitsordner_relativ(daten, daten) == '.'
+        assert arbeitsordner_relativ(daten, daten / 'ana') == '..'
 
 
 class Textfeld:
@@ -127,7 +115,9 @@ def pruefen():
             alt['ini_einlesen'], app.ini_einlesen = Mock(), Mock()
             alt['ini_speichern']()
             vorher = {p.name: p.read_bytes() for p in wurzel.glob('*.ini')}
-            ansicht.ini_speichern()
+            # Änderung: Die Standardauswahl darf im Test keine echten Ordner erzeugen.
+            with patch('anwendung.einstellungen_ui.datenstruktur_anlegen'):
+                ansicht.ini_speichern()
             # Änderung: Ausschließlich die angeforderte relative Pfadschreibweise vom Originalvergleich ausnehmen.
             erwartet = configparser.ConfigParser()
             erwartet.read_string(vorher['ana.ini'].decode('utf-8'))

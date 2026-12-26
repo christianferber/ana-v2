@@ -59,11 +59,47 @@ def methoden_als_funktionen(basis, originalfunktionen):
             for e in erlaubt:
                 assert sum(ast.dump(k) == ast.dump(e) for k in ast.walk(funktion)) == 1
             funktion = FormatierungAusnehmen().visit(funktion)
+            # Änderung: Dialog und Einzelbrief bis zum Schreiben weiter gegen die Vorlage prüfen.
+            # Fortschritt, Fehler und Gesamtdatei haben einen eigenen Ablauf.
+            for index, neu in enumerate(funktion.body):
+                if not isinstance(neu, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                if neu.name not in ('serienbrief_erstellen', 'serienbrief_process'):
+                    continue
+                alt = next(k for k in vorlagen[methode.name].body
+                           if isinstance(k, ast.FunctionDef) and k.name == neu.name)
+                if neu.name == 'serienbrief_erstellen':
+                    schleife = next(k for k in neu.body if isinstance(k, ast.For))
+                    original = next(k for k in alt.body if isinstance(k, ast.For))
+                    assert ast.unparse(schleife.iter) == 'mitglieder'
+                    assert ast.unparse(neu.body[1]) == 'mitglieder = list(mitglieder_tabelle)'
+                    for a, b in zip(schleife.body[3:-4], original.body[3:-2], strict=True):
+                        assert ast.dump(a) == ast.dump(b)
+                    assert ast.dump(schleife.body[0]) == ast.dump(original.body[0])
+                else:
+                    assert isinstance(neu, ast.AsyncFunctionDef)
+                    assert 'await run.io_bound(serienbrief_erstellen, betreff, text)' in ast.unparse(neu)
+                    for a, b in zip(neu.body[:4], alt.body[1:5], strict=True):
+                        assert ast.dump(a) == ast.dump(b)
+                funktion.body[index] = copy.deepcopy(alt)
+                funktion.body[index].body = [k for k in funktion.body[index].body if not isinstance(k, ast.Global)]
         # Änderung: Autorisierte Exportabsicherung prüfen; Fachkörper weiter vergleichen.
         from tests.export_struktur import export_dekoratoren_pruefen
         export_dekoratoren_pruefen(funktion)
         funktion.args.args = funktion.args.args[1:]
         funktion.decorator_list = copy.deepcopy(vorlagen[methode.name].decorator_list)
+        # Änderung: Schreibschutz vor dem Vorlagenvergleich prüfen.
+        if methode.name == 'mitglieder_ui':
+            # Änderung: Nur die zusätzliche Buttonanzeige aus dem Vorlagenvergleich entfernen.
+            for block in ast.walk(funktion):
+                if isinstance(block, ast.With):
+                    block.body = [k for k in block.body if not ast.unparse(k).startswith(
+                        ('serienbrief_progress = ButtonFortschritt(button_serienbrief)',
+                         'serienbrief_progress.anzeige.props('))]
+            werte = [v for d in ast.walk(funktion) if isinstance(d, ast.Dict)
+                     for k, v in zip(d.keys, d.values) if getattr(k, 'value', None) == 'editable']
+            assert len(werte) == 1 and werte[0].value is False
+            werte[0].value = True
         globale_ergaenzen(vorlagen[methode.name], funktion)
         assert ast.dump(funktion) == ast.dump(vorlagen[methode.name])
         erwartet = copy.deepcopy(vorlagen[methode.name])

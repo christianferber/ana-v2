@@ -20,16 +20,42 @@ def arbeitsordner_relativ(pfad, basis=None):
         return str(ziel)
 
 
-def datenordner_anlegen(ini_datei, programmordner):
-    # Änderung nach 2.06.00: Fehlende Datenordner ausschließlich am konfigurierten Ort anlegen.
-    arbeitsordner = ''
-    if Path(ini_datei).is_file():
-        config = ini_datei_lesen(ini_datei)
-        arbeitsordner = config.get('Anwendung', 'Arbeitsordner', fallback='')
-    basis = Path(programmordner).resolve()
-    ziel = Path(arbeitsordner) if arbeitsordner.strip() else basis
-    if not ziel.is_absolute():
-        ziel = basis / ziel
+def arbeitsordner_pruefen(ini):
+    # Änderung: Vor der Startanzeige nur eine vollständige Struktur akzeptieren.
+    config = ini_datei_lesen(ini) if Path(ini).is_file() else configparser.ConfigParser()
+    pfad = config.get('Anwendung', 'Arbeitsordner', fallback='')
+    if config.has_option('Anwendung', 'Arbeitsordner') and all(
+            Path(p).is_dir() for p in pfade_erstellen(pfad).values()):
+        return True
+
+    # Änderung: Beim Abbruch weder Ordner noch INI anlegen.
+    from tkinter import Tk, filedialog, messagebox
+    fenster = Tk()
+    fenster.withdraw()
+    try:
+        messagebox.showwarning('ANA', 'Das Arbeitsverzeichnis wurde nicht erkannt. Bitte wählen Sie das Arbeitsverzeichnis aus.', parent=fenster)
+        while True:
+            auswahl = filedialog.askdirectory(parent=fenster, title='ANA – Arbeitsverzeichnis auswählen', mustexist=True)
+            if not auswahl:
+                return False
+            try:
+                datenstruktur_anlegen(auswahl)
+                if not config.has_section('Anwendung'):
+                    config.add_section('Anwendung')
+                werte = config['Anwendung']
+                werte.setdefault('FarbeSpezial', 'dark')
+                werte.setdefault('FarbeTabelleEdit', '#E3E7F1')
+                werte.setdefault('TabellenZeilenProSeite', '12')
+                werte['Arbeitsordner'] = arbeitsordner_relativ(auswahl)
+                ini_datei_schreiben(ini, config)
+                return True
+            except (OSError, ValueError) as fehler:
+                messagebox.showerror('ANA', str(fehler), parent=fenster)
+    finally:
+        fenster.destroy()
+
+
+def datenstruktur_anlegen(ziel):
     # Änderung: Bestehende Pfaddefinitionen wiederverwenden, vorhandene Verzeichnisse überspringen.
     for name, pfad in pfade_erstellen(str(ziel)).items():
         if name == 'arbeitsordner':

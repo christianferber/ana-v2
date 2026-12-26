@@ -13,8 +13,7 @@ from anwendung.datenhaltung import (DatenbankZugriff, check_ordner_exists, datei
                          dictlist_to_csv, import_file, import_csv_inhalt)
 # Änderung für v2: Arbeitsordnerpfade unabhängig von der Oberfläche erzeugen.
 from anwendung.einstellungen import pfade_erstellen, ini_datei_lesen, ini_datei_schreiben
-# Änderung nach 2.06.00: Gemeinsame Ordneranlage für Python- und EXE-Start anhand der INI.
-from anwendung.einstellungen import datenordner_anlegen
+
 # Änderung 2.03: Abrechnungsansicht mit eigenem Bereichszustand einbinden.
 from anwendung.abrechnung_ui import AbrechnungOberflaeche
 # Änderung: Abschlagsbereich mit eigenem Bedienzustand einbinden.
@@ -143,9 +142,9 @@ ini_betreiber = 'ana-betreiber.ini'
 # Änderung 2.049: Geprüfte UI-Modernisierung und angepasste Startanzeige veröffentlichen.
 # Änderung 2.05.00: Neue Freigabe; sichtbare Version 2.05, Entwicklungsstand 00.
 # Änderung 2.06.00: Neue Freigabe mit maximiertem Start und vollständigem Windows-Paket.
-version = 2.06
-# Änderung 2.06.02: Quellbuild mit aktualisierter Oberfläche und Rechnungsprüfung.
-build_version = '2.06.02'
+# Änderung 2.07.00: Freigabe mit Gesamtbrief und erweiterten Sicherungseinstellungen.
+version = 2.07
+build_version = '2.07.00'
 zaehler_liste = []
 # Änderung 2.03: Abrechnungsdaten werden in AbrechnungOberflaeche initialisiert.
 mitglieder_db = []
@@ -941,8 +940,7 @@ def on_tab_change(e):
 
 def main():
 
-    # Änderung: Fehlende Datenordner vor dem Laden im INI-Arbeitsordner bzw. Programmordner ergänzen.
-    datenordner_anlegen(ini, Path.cwd())
+    # Änderung: Startprüfung erfolgt vor der Startanzeige.
     ### Initiale Checks
 
     ini_einlesen()
@@ -960,8 +958,8 @@ def main():
     ui.colors(primary='#1761a0', secondary='#526879')
     ui.add_css((RESSOURCEN / 'ana-ui.css').read_text(encoding='utf-8'))
 
-    # Änderung 2.049: Dieselben Register in einer einklappbaren Seitenleiste verwenden.
-    with ui.left_drawer(bordered=True).props('width=220 breakpoint=900').classes('ana-sidebar') as navigation:
+    # Änderung 2.049: Mehr Platz für Symbol und Buchungsvorlagen in einer Zeile.
+    with ui.left_drawer(bordered=True).props('width=260 breakpoint=900').classes('ana-sidebar') as navigation:
         # Änderung 2.049: Produktname nur in der Kopfzeile zeigen.
         with ui.tabs(on_change=on_tab_change).props('vertical no-caps').classes('ana-nav w-full') as tabs:
             ui.label('Stammdaten').classes('ana-nav-section')

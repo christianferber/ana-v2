@@ -5,6 +5,17 @@
 
 <!-- Änderung 2.06.01: Geprüften Quellstand bereitstellen; sichtbare Version bleibt 2.06. -->
 <!-- Änderung 2.06.02: Verbesserungen an Statistik, Einstellungen und Rechnungsprüfung gebündelt. -->
+## Version 2.07 – 26.12.2026
+
+- Neu: Im Word-Ordner liegt zusätzlich `_gesamt.docx` mit allen Serienbriefen in der Reihenfolge der Mitgliederliste. Jeder Brief beginnt auf einer neuen Seite.
+- Verbesserung: Die Schaltfläche „Serienbrief“ zeigt den Fortschritt als Balken und Prozentwert an.
+
+<!-- Änderung 26.12.2026: Arbeitsordner, Sicherungen und Bedienung. -->
+- Verbesserung: Wenn der Arbeitsordner fehlt oder unvollständig ist, führt ANA beim Start direkt zur Ordnerwahl. Erst nach der Auswahl ergänzt ANA fehlende Verzeichnisse.
+- Verbesserung: Liegt ANA im Arbeitsordner oder in einem seiner Unterordner, bleibt die Zuordnung beim gemeinsamen Verschieben erhalten. Auch für die Datensicherung lässt sich ein relativer Pfad zum Programmordner wählen.
+- Verbesserung: Beim Aufräumen bleiben mindestens so viele der neuesten Vollsicherungen erhalten wie eingestellt, auch über die Wochenfrist hinaus. Bei 0 gilt allein die Wochenfrist.
+- Bugfix: „Buchungsvorlagen“ steht mit dem Symbol in einer Zeile. Mitglieder lassen sich über „Eintrag editieren“ ändern. Direkte Eingaben in Tabellenzellen sind gesperrt.
+
 ## Version 2.06 – 14.11.2026
 
 <!-- Änderung 17.11.2026: Statistiknavigation an Tools angeglichen. -->

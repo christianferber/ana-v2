@@ -12,6 +12,6 @@ if __name__ == '__main__':
     # Änderung für v2: Logos und Konfiguration neben der EXE beziehungsweise diesem Skript suchen.
     ordner = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
     os.chdir(ordner)
-    # Änderung nach 2.06.00: Gemeinsamer Start legt Ordner anhand der INI am richtigen Ort an.
-    from ana import main
-    main()
+    # Änderung nach 2.06.00: Arbeitsordner auch bei EXE-Start vorab prüfen.
+    from ana import starten
+    starten()

@@ -65,8 +65,15 @@ def methoden_als_funktionen(basis, originalfunktionen):
             assert len(normalisierung) == 1
             assert ast.unparse(normalisierung[0]) == 'ini_arbeitsordner.text = arbeitsordner_relativ(ini_arbeitsordner.text)'
             funktion.body.remove(normalisierung[0])
-            neustart = next(n for n in funktion.body if isinstance(n, ast.If) and 'resolve()' in ast.unparse(n.test))
-            assert ast.unparse(neustart.test) == "Path(arbeitsordner or '.').resolve() != Path(ini_arbeitsordner.text or '.').resolve()"
+            # Änderung: Bestätigten Wechsel separat prüfen.
+            anlage = next(n for n in funktion.body if isinstance(n, ast.If) and 'datenstruktur_anlegen' in ast.unparse(n))
+            assert "datenstruktur_anlegen(ini_arbeitsordner.text or '.')" in ast.unparse(anlage)
+            funktion.body.remove(anlage)
+            wechsel = next(n for n in funktion.body if isinstance(n, ast.Assign) and ast.unparse(n).startswith('wechsel ='))
+            funktion.body.remove(wechsel)
+            neustart = next(n for n in funktion.body if isinstance(n, ast.If) and ast.unparse(n.test) == 'wechsel')
+            assert ast.unparse(anlage.test) == 'wechsel'
+            assert ast.unparse(wechsel.value) == "Path(arbeitsordner or '.').resolve() != Path(ini_arbeitsordner.text or '.').resolve()"
             neustart.test = ast.parse('arbeitsordner != ini_arbeitsordner.text', mode='eval').body
             # Änderung nach 2.05.00: Nur die zwei expliziten Backup-Ergänzungen ausnehmen;
             # alle bisherigen Speicherabläufe weiterhin exakt gegen Original prüfen.

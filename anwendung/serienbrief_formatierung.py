@@ -3,6 +3,21 @@ from copy import deepcopy
 import re
 
 from lxml import etree
+from docx.enum.section import WD_SECTION_START
+from docx.oxml.ns import qn
+
+
+def brief_anhaengen(gesamt, brief):
+    # Änderung: Alle Briefe verwenden dieselbe Vorlage mit denselben Bildern und Stilen.
+    # Den fertig formatierten Inhalt einmal übernehmen, ohne frühere Briefe neu zu verarbeiten.
+    gesamt.add_section(WD_SECTION_START.NEW_PAGE)
+    ende = gesamt._element.body.sectPr
+    inhalt = next(teil.getroot().find(qn('w:body')) for teil in brief.parts.values()
+                  if teil.getroot().tag == qn('w:document'))
+    for element in inhalt:
+        # Die abschließenden Seiteneinstellungen stammen bereits aus der gemeinsamen Vorlage.
+        if element.tag != qn('w:sectPr'):
+            ende.addprevious(deepcopy(element))
 
 
 def fettmarkierungen_anwenden(document):

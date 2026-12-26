@@ -1,5 +1,7 @@
 """Änderung nach 2.05.00: Sicherungseinstellungen und Fortschritt ohne Fachänderungen."""
 import threading
+from pathlib import Path
+from anwendung.einstellungen import arbeitsordner_relativ
 from types import SimpleNamespace
 
 from nicegui import app, ui
@@ -144,7 +146,15 @@ def sicherung_beim_beenden_anzeigen(steuerung, starten):
 
 def sicherungswerte(ansicht):
     # Änderung: Noch nicht gespeicherte Auswahl wird für „Jetzt sichern“ unmittelbar verwendet.
-    return dict(ordner=ansicht.backup_ordner.value or '', automatisch=ansicht.backup_automatisch.value,
+    # Änderung: Dieselbe Pfadwahl für Sofortsicherung und INI verwenden.
+    ordner = ansicht.backup_ordner.value or ''
+    if ordner.strip():
+        pfad = Path(ordner).expanduser()
+        if ansicht.backup_relativ.value:
+            ordner = arbeitsordner_relativ(pfad)
+        elif not pfad.anchor:
+            ordner = str(pfad.resolve())
+    return dict(ordner=ordner, mindestanzahl=ansicht.backup_minimum.value, automatisch=ansicht.backup_automatisch.value,
                 aufraeumen=ansicht.backup_aufraeumen.value, wochen=ansicht.backup_wochen.value)
 
 
@@ -155,6 +165,7 @@ def sicherungskonfiguration_ergaenzen(ansicht, config):
     werte = sicherungswerte(ansicht)
     config['Sicherung'] = dict(Ordner=werte['ordner'], BeiProgrammende='ja' if werte['automatisch'] else 'nein',
                               Aufraeumen='ja' if werte['aufraeumen'] else 'nein',
+                              Mindestanzahl=str(int(werte['mindestanzahl'])),
                               AufbewahrungWochen=str(int(werte['wochen'])))
 
 
@@ -179,21 +190,42 @@ def sicherungseinstellungen_aufbauen(ansicht, ziel):
         werte = einstellungen_lesen(ansicht.anwendung.ini)
     except ValueError as fehler:
         ui.notify(str(fehler), type='negative')
-        werte = dict(ordner='', automatisch=False, aufraeumen=False, wochen=12)
+        werte = dict(ordner='', automatisch=False, aufraeumen=False, wochen=12, mindestanzahl=0)
     with ziel:
         ui.label('Datensicherung').classes('ana-settings-section')
         with ui.column().classes('w-full ana-backup-settings'):
             ui.label('ZIP mit allen gespeicherten Daten im Arbeitsordner und den Programmeinstellungen. Nicht gespeicherte Eingaben werden nicht übernommen.').classes('ana-settings-note')
             ansicht.backup_ordner = ui.input('Sicherungsordner', value=werte['ordner']).classes('w-full')
+            # Änderung: Beim Umschalten bleibt das Ziel gleich, auch bei anderer Platte.
+            def pfad_anzeigen():
+                pfad = ansicht.backup_ordner.value
+                if not pfad or not pfad.strip():
+                    return
+                if ansicht.backup_relativ.value:
+                    pfad = arbeitsordner_relativ(pfad)
+                    if Path(pfad).is_absolute():
+                        ansicht.backup_relativ.set_value(False)
+                        ui.notify('Auf einem anderen Laufwerk wird der absolute Pfad verwendet.')
+                else:
+                    pfad = str(Path(pfad).resolve())
+                ansicht.backup_ordner.set_value(pfad)
+
             async def auswaehlen():
                 auswahl = await app.native.main_window.create_file_dialog(webview.FOLDER_DIALOG)
                 if auswahl:
                     ansicht.backup_ordner.set_value(str(auswahl[0]))
+                    pfad_anzeigen()
             ui.button('Sicherungsordner auswählen', icon='folder', on_click=auswaehlen).classes('ana-secondary-button')
+            # Änderung: Die Pfadoption direkt unter der Ordnerauswahl zuerst anzeigen.
+            relativ = bool(werte['ordner']) and not Path(werte['ordner']).is_absolute()
+            ansicht.backup_relativ = ui.checkbox('Pfad relativ zum Programmordner speichern', value=relativ, on_change=pfad_anzeigen)
             ansicht.backup_automatisch = ui.checkbox('Bei Programmbeendigung sichern', value=werte['automatisch'])
             ansicht.backup_aufraeumen = ui.checkbox('Alte Vollsicherungen nach erfolgreicher Sicherung aufräumen', value=werte['aufraeumen'])
             # Änderung: Wochen nur bei aktiviertem Aufräumen zeigen; gewählten Wert erhalten.
             with ui.column().classes('w-full ana-backup-retention').bind_visibility_from(ansicht.backup_aufraeumen, 'value'):
                 ansicht.backup_wochen = ui.number('Aufbewahrung in Wochen', value=werte['wochen'], min=1, max=520, step=1, precision=0).classes('w-full')
+                # Änderung: Mindestanzahl hat Vorrang vor der Wochenfrist.
+                ansicht.backup_minimum = ui.number('Mindestanzahl der Sicherungen', value=werte['mindestanzahl'], min=0, step=1).classes('w-full')
+                ui.label('Die neuesten Sicherungen bleiben bis zur Mindestanzahl auch nach Ablauf der Frist erhalten.').classes('ana-settings-note')
             ui.label('Aufräumen betrifft nur eigene ZIP-Vollsicherungen im gewählten Zielordner. Ein Sicherungsziel innerhalb des Arbeitsordners wird nicht mitgesichert.').classes('ana-settings-note')
             ui.button('Jetzt sichern', icon='backup', on_click=lambda: ansicht.anwendung.vollsicherung.manuell(sicherungswerte(ansicht)))

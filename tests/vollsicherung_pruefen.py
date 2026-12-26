@@ -38,7 +38,7 @@ def pruefen():
         config['Anwendung'] = dict(Arbeitsordner=str(daten))
         ini_datei_schreiben(ini, config)
         werte = einstellungen_lesen(ini)
-        assert werte == dict(ordner='', automatisch=False, aufraeumen=False, wochen=12)
+        assert werte == dict(ordner='', automatisch=False, aufraeumen=False, wochen=12, mindestanzahl=0)
         werte.update(ordner=str(ziel))
         vorher = bestand(daten)
         meldungen = []
@@ -106,6 +106,13 @@ def pruefen():
         vollsicherung_erstellen(daten, ini, werte)
         assert eigener.exists()
         werte['aufraeumen'] = True
+        # Änderung: Nur das jüngere der beiden abgelaufenen eigenen Archive schützen.
+        # Die neue ZIP zählt mit, das fremde Archiv darf keinen Platz belegen.
+        aelter = altes_zip(alt - timedelta(days=1), info, 4)
+        minimum = len(list(ziel.glob('ANA-Vollsicherung-*.zip'))) - 1
+        from anwendung.einstellungen import arbeitsordner_relativ
+        vollsicherung_erstellen(daten, ini, dict(werte, ordner=arbeitsordner_relativ(ziel), mindestanzahl=minimum))
+        assert eigener.exists() and not aelter.exists() and fremder.exists()
         vollsicherung_erstellen(daten, ini, werte)
         assert not eigener.exists() and neuer.exists() and fremder.exists() and fremde_datei.exists()
         assert (ziel / 'fremder Ordner').is_dir()
@@ -149,7 +156,7 @@ def pruefen():
         for falsch in (dict(werte, ordner=str(daten)), dict(werte, ordner=''),
                        # Änderung: Unterordner der alten Datenbankrotation als Ziel ablehnen.
                        dict(werte, ordner=str(daten / 'Sicherungen' / 'Vollsicherungen')),
-                       dict(werte, wochen=0), dict(werte, wochen=1.5)):
+                       dict(werte, mindestanzahl=-1), dict(werte, mindestanzahl=1.5), dict(werte, wochen=0), dict(werte, wochen=1.5)):
             try:
                 vollsicherung_erstellen(daten, ini, falsch)
             except ValueError:
@@ -161,12 +168,12 @@ def pruefen():
         app = SimpleNamespace(ini=str(ini), arbeitsordner=str(daten))
         ansicht = SimpleNamespace(anwendung=app, ini_arbeitsordner=SimpleNamespace(text=str(daten)))
         for name, wert in dict(backup_ordner=str(ziel), backup_automatisch=True,
-                              backup_aufraeumen=True, backup_wochen=24).items():
+                              backup_aufraeumen=True, backup_wochen=24, backup_minimum=3, backup_relativ=False).items():
             setattr(ansicht, name, SimpleNamespace(value=wert))
         assert sicherungskonfiguration_pruefen(ansicht)
         sicherungskonfiguration_ergaenzen(ansicht, config)
         ini_datei_schreiben(ini, config)
-        assert einstellungen_lesen(ini) == dict(ordner=str(ziel), automatisch=True, aufraeumen=True, wochen=24)
+        assert einstellungen_lesen(ini) == dict(ordner=str(ziel), automatisch=True, aufraeumen=True, wochen=24, mindestanzahl=3)
 
         # Änderung: Doppelstarts, automatische Ausführung und Abwarten mit echter ZIP-Arbeit.
         steuerung = VollsicherungSteuerung(app)

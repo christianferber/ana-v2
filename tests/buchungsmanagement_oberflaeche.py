@@ -164,6 +164,8 @@ def pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl):
         cdp('Emulation.setDeviceMetricsOverride', {'width': breite, 'height': 1000,
                                                 'deviceScaleFactor': 1, 'mobile': False})
         warten("Array.from(document.querySelectorAll('.ana-nav .q-tab__label')).every(e=>e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).lineHeight)+1 && e.scrollWidth<=e.clientWidth+1)")
+        # Änderung: Symbol und längste Beschriftung müssen nebeneinander liegen.
+        warten("(()=>{const t=" + tab('Buchungsvorlagen') + ";const i=t.querySelector('.q-tab__icon').getBoundingClientRect();const l=t.querySelector('.q-tab__label').getBoundingClientRect();return i.right<=l.left && i.top<l.bottom && l.top<i.bottom && l.right<=t.getBoundingClientRect().right+1})()")
     klicken(tab('PDF-Zusammenführung'))
     # Änderung: Tabwechsel wird asynchron gerendert; sichtbaren PDF-Bereich abwarten.
     warten("Array.from(document.querySelectorAll('button')).some(e=>e.textContent.includes('PDF erstellen') && e.getClientRects().length)")
