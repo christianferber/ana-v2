@@ -5,6 +5,12 @@
 
 <!-- Änderung 2.06.01: Geprüften Quellstand bereitstellen; sichtbare Version bleibt 2.06. -->
 <!-- Änderung 2.06.02: Verbesserungen an Statistik, Einstellungen und Rechnungsprüfung gebündelt. -->
+## Version 2.09 – 31.12.2026
+
+- Die Windows-Anwendung trägt jetzt die digitale Signatur „ANA Software“. Da das Zertifikat selbstsigniert ist, kann Windows beim ersten Start weiterhin warnen.
+
+- Beim Schließen von ANA erscheint keine Fehlermeldung mehr, wenn das Fenster nach dem Beenden der Anwendung noch ein Stoppsignal sendet.
+
 ## Version 2.08 – 31.12.2026
 
 - Im Druckmanagement können Sie alle gefundenen Dateien auf einmal auswählen oder abwählen. „Abbrechen“ beendet auch eine Druckpause sofort. Bereits gestartete Druckaufträge bleiben bestehen.

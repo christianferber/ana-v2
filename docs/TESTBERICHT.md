@@ -1,3 +1,28 @@
+# Freigabe 2.09.00 – 31.12.2026
+
+Alle 33 Freigabeprüfungen und Syntaxprüfung bestanden. Vollständiger lokaler
+Praxislauf mit Referenzvergleich, Word-/PDF-Erstellung, manueller Sicherung
+und Wochenfrist erfolgreich. Originale unverändert, Testprozesse beendet.
+
+Die signierte EXE aus dem ZIP bestand die Ordnerwahl mit Abbruch, den
+maximierten Start und drei Schließläufe mit Exitcode 0. Die erste Sicherung
+enthielt die erwarteten Dateien und INI, die beiden Folgeläufe ließen sie
+unverändert. Alle sieben Dateien des Downloadordners stimmen mit dem ZIP überein.
+
+Zertifikatsfingerabdruck, Gültigkeit, CMS-Signatur und SHA-256 der EXE vor
+und nach dem Verpacken bestätigt. Die unsignierte Vorversion und eine um
+ein Byte veränderte Testkopie wurden abgelehnt. Windows meldet einen nicht
+vertrauenswürdigen Stamm für das selbstsignierte Zertifikat „ANA Software“.
+Eine SmartScreen-Warnung bleibt möglich. Keine Vertrauensspeicher geändert.
+
+## Vorprüfungen zum Programmende
+
+Verspätetes Stoppsignal und Unterbrechung im Betrieb simuliert. Startanzeige,
+Abrechnungsreferenz und Vollsicherung bestanden. Lokale Test-EXE dreimal über
+Fenster-X mit Exitcode 0 beendet, einmal mit neuer Sicherung und zweimal mit
+aktueller Sicherung. Der genaue Zeitpunkt des ursprünglichen Fehlers ließ sich
+nicht erzwingen. Keine Codesignatur oder neue Veröffentlichung.
+
 # Freigabe 2.08.00 – 31.12.2026
 
 Alle 33 Freigabeprüfungen und Syntaxprüfung bestanden. Im vollständigen

@@ -17,7 +17,13 @@ def main():
         startanzeige.status(55, 'Oberfläche wird vorbereitet …')
         app.on_startup(lambda: startanzeige.status(85, 'Anwendungsfenster wird geöffnet …'))
         app.on_connect(startanzeige.bereit)
-        oberflaeche_starten()
+        try:
+            oberflaeche_starten()
+        except KeyboardInterrupt:
+            # Nach 2.08.00: NiceGUI sendet beim Schließen des nativen Fensters
+            # noch ein Stoppsignal. Nur nach beendetem Shutdown ist es erwartet.
+            if not app.is_stopped:
+                raise
 
 
 def starten(ini='ana.ini'):

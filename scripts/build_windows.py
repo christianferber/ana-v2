@@ -8,6 +8,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile
+
+from scripts.codesignatur import codesignatur
 
 
 def main():
@@ -35,6 +38,9 @@ def main():
               '--hidden-import', 'pythoncom', '--hidden-import', 'win32com.client',
               str(basis / 'ana_start.py')]
     subprocess.run(befehl, cwd=basis, check=True)
+    # Änderung 2.09.00: Erst die fertige EXE signieren, dann unverändert verpacken.
+    exe = ziel / 'dist' / 'ANA.exe'
+    codesignatur(exe, signieren=True)
     release = ziel / 'release'
     release.mkdir(exist_ok=True)
     archiv = release / ('ANA-' + paket_version + '-Windows-x64')
@@ -44,14 +50,22 @@ def main():
         assert Path(temp).resolve().is_relative_to((ziel / 'build').resolve())
         ausgabe = Path(temp) / 'ANA'
         ausgabe.mkdir()
-        shutil.copy2(ziel / 'dist' / 'ANA.exe', ausgabe / 'ANA.exe')
+        shutil.copy2(exe, ausgabe / 'ANA.exe')
         (ausgabe / 'ressourcen').mkdir()
         for bild in (basis / 'ressourcen').iterdir():
             if bild.suffix.lower() in {'.png', '.jpg', '.ico'}:
                 shutil.copy2(bild, ausgabe / 'ressourcen')
         shutil.copy2(basis / 'RELEASE_NOTES.md', ausgabe / 'RELEASE_NOTES.md')
         shutil.copy2(basis / 'konfiguration' / 'ana.example.ini', ausgabe / 'ana.ini')
-        shutil.make_archive(str(archiv), 'zip', root_dir=temp, base_dir='ANA')
+        # Änderung 2.09.00: ZIP erst nach Prüfung der entpackten Kopie freigeben.
+        paket = Path(shutil.make_archive(str(Path(temp) / archiv.name), 'zip',
+                                         root_dir=temp, base_dir='ANA'))
+        with ZipFile(paket) as dateien:
+            kopie = Path(dateien.extract('ANA/ANA.exe', Path(temp) / 'kontrolle'))
+        codesignatur(kopie)
+        if kopie.read_bytes() != exe.read_bytes():
+            raise ValueError('EXE im ZIP weicht von der signierten Datei ab.')
+        paket.replace(release / paket.name)
     print('Windows-Paket erstellt: ' + archiv.name + '.zip')
 
 

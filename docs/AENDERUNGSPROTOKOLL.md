@@ -1,5 +1,12 @@
 # Technisches Änderungsprotokoll
 
+## Version 2.09.00 – 31.12.2026
+
+- Der Windows-Bau signiert ANA.exe nach PyInstaller mit Authenticode und SHA-256. Das Kennwort wird lokal mit Windows-DPAPI entschlüsselt.
+- Vor und nach dem Verpacken werden Zertifikatsfingerabdruck, Gültigkeit, CMS-Signatur und Dateihash geprüft. Der Download enthält keine separaten Schlüssel- oder Zertifikatsdateien.
+
+- Der Startwrapper behandelt das späte KeyboardInterrupt-Signal von NiceGUI nur bei bereits gestoppter Anwendung als reguläres Ende.
+
 ## Version 2.08.00 – 31.12.2026
 
 - PyInstaller bindet das Stylesheet in die EXE ein. Im Ressourcenordner des Downloads liegen nur Bilder und Symbole.

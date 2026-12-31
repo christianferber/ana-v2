@@ -62,6 +62,21 @@ def pruefen():
         assert ereignisse[-1] == 'Anzeige bereinigt'
         if not fehler:
             assert ereignisse == ['Anzeige geöffnet',55,'Oberfläche gestartet',85,'Verbunden','Anzeige bereinigt']
+    # Nach 2.08.00: Spätes NiceGUI-Signal und echten Abbruch unterscheiden.
+    for gestoppt in (False, True):
+        app.is_stopped = gestoppt
+        def unterbrechen():
+            raise KeyboardInterrupt
+        with patch.object(ana, 'Startanzeige', Anzeige), patch.dict('sys.modules', {
+            'anwendung.oberflaeche': SimpleNamespace(main=unterbrechen),
+            'nicegui': SimpleNamespace(app=app)}):
+            try:
+                ana.main()
+            except KeyboardInterrupt:
+                assert not gestoppt
+            else:
+                assert gestoppt
+            assert ereignisse[-1] == 'Anzeige bereinigt'
     print('Startanzeige: echte Fenster, Abschluss, Startfehler, Ausfall und Ladefolge bestanden.')
 
 
