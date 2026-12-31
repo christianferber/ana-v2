@@ -29,6 +29,8 @@ def main():
     befehl = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--onefile', '--windowed',
               '--name', 'ANA', '--distpath', str(ziel / 'dist'), '--workpath', str(ziel / 'build'),
               '--specpath', str(ziel / 'build'), '--icon', str(basis / 'ressourcen' / 'ANA-icon.ico'),
+              # Änderung 2.08.00: CSS in die EXE aufnehmen, nur Bilder separat liefern.
+              '--add-data', str(basis / 'ressourcen' / 'ana-ui.css') + ';ressourcen',
               '--collect-all', 'nicegui', '--collect-all', 'webview',
               '--hidden-import', 'pythoncom', '--hidden-import', 'win32com.client',
               str(basis / 'ana_start.py')]
@@ -43,7 +45,10 @@ def main():
         ausgabe = Path(temp) / 'ANA'
         ausgabe.mkdir()
         shutil.copy2(ziel / 'dist' / 'ANA.exe', ausgabe / 'ANA.exe')
-        shutil.copytree(basis / 'ressourcen', ausgabe / 'ressourcen')
+        (ausgabe / 'ressourcen').mkdir()
+        for bild in (basis / 'ressourcen').iterdir():
+            if bild.suffix.lower() in {'.png', '.jpg', '.ico'}:
+                shutil.copy2(bild, ausgabe / 'ressourcen')
         shutil.copy2(basis / 'RELEASE_NOTES.md', ausgabe / 'RELEASE_NOTES.md')
         shutil.copy2(basis / 'konfiguration' / 'ana.example.ini', ausgabe / 'ana.ini')
         shutil.make_archive(str(archiv), 'zip', root_dir=temp, base_dir='ANA')

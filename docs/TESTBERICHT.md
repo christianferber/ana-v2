@@ -1,3 +1,44 @@
+# Freigabe 2.08.00 – 31.12.2026
+
+Alle 33 Freigabeprüfungen und Syntaxprüfung bestanden. Im vollständigen
+Praxislauf bestanden Druckschaltflächen, Buchungsmanagement, Statistik,
+Einstellungen, Abrechnungsreferenz, Word-/PDF-Erstellung und manuelle ZIP
+mit anschließender Wochenfrist. Originaldaten unverändert, Testprozesse beendet.
+Vorherige Abbrüche betrafen den Strukturvergleich der Startsicherung, den
+Reiterwechsel und die alte Beschriftung der Sicherungsoption.
+
+Die EXE aus dem geprüften ZIP bestand Ordnerwahl mit Abbruch, maximierten
+Start als 2.08 mit Datenkopie und automatische Sicherung beim Schließen.
+Verwaltete Dateien und INI stimmten mit der Kopie überein. Kein physischer Druck.
+
+## Vorprüfungen
+
+31.12.2026 – Druckmanagement und lokale Abrechnungsreferenz bestanden.
+50 Kontrollkästchen umgeschaltet, Abbruch während der simulierten Übergabe
+und der 60-Sekunden-Pause geprüft. Windows hat im Hilfsprozess eine unbekannte
+Aktion erwartungsgemäß mit 1155 abgelehnt. Kein OLE-Fehler im Test.
+Originalfehler nicht reproduziert, kein echter DOCX-/PDF-Druck oder EXE-Test.
+
+31.12.2026 – Sicherung mit lokalen Beispieldaten, Startanzeige, Ausfallsicherheit
+und Syntax der Oberfläche bestanden. WinError 5 simuliert, nach zwei Sperren
+Kopie vollständig, bei Dauersperre bisheriger Bestand erhalten. Kein Live-Test
+mit Synology Drive oder Sichttest des neuen Fehlerdialogs.
+
+Am 31.12.2026 bestanden der simulierte Stapeldruck mit Fortschrittswerten,
+Dateinamen, Pause und Fehlerfall sowie die lokale Abrechnungsreferenz.
+Keine Sichtprüfung und kein physischer Ausdruck.
+
+Nach Ergänzung des Downloads-Startordners bestanden Druckmanagement,
+Werkzeuge und Dateihilfen erneut. Der simulierte Ordnerdialog prüft beide
+Fälle mit und ohne Downloads-Ordner. Keine visuelle Dialogprüfung.
+
+Alle 33 Prüfungen und die Syntaxprüfung bestanden im Wiederholungslauf.
+ZIP mit lokaler Beispieldatenkopie geprüft, einschließlich Ordnerauswahl,
+Wiederherstellung und Wochenfrist. Drucktest nach Korrektur des NiceGUI-
+Testkontexts bestanden. Windows-Druckerliste real abgefragt, Druckübergaben
+und Wartezeit simuliert. Kein Papierdruck, kein separater Word-Praxislauf
+und kein EXE-Bau für diesen Stand.
+
 # Freigabe 2.07.00 – 26.12.2026
 
 Für 2.07.00 bestanden alle 32 Freigabeprüfungen, die Syntaxprüfung und der

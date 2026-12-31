@@ -142,9 +142,9 @@ ini_betreiber = 'ana-betreiber.ini'
 # Änderung 2.049: Geprüfte UI-Modernisierung und angepasste Startanzeige veröffentlichen.
 # Änderung 2.05.00: Neue Freigabe; sichtbare Version 2.05, Entwicklungsstand 00.
 # Änderung 2.06.00: Neue Freigabe mit maximiertem Start und vollständigem Windows-Paket.
-# Änderung 2.07.00: Freigabe mit Gesamtbrief und erweiterten Sicherungseinstellungen.
-version = 2.07
-build_version = '2.07.00'
+# Änderung 2.08.00: Freigabe mit Druckmanagement und überarbeiteten Sicherungen.
+version = 2.08
+build_version = '2.08.00'
 zaehler_liste = []
 # Änderung 2.03: Abrechnungsdaten werden in AbrechnungOberflaeche initialisiert.
 mitglieder_db = []
@@ -946,7 +946,17 @@ def main():
     ini_einlesen()
 
     ### Sicherung bei Programmstart
-    db_sichern("Programmstart")
+    # Bei anhaltenden Dateifehlern den Start mit einer verständlichen Meldung beenden.
+    try:
+        db_sichern("Programmstart")
+    except OSError as fehler:
+        import ctypes
+        hinweis = ('ANA konnte die Sicherung beim Programmstart nicht abschließen.\n'
+                   'Bitte warten Sie, bis die Synchronisierung beendet ist, und starten Sie ANA erneut. '
+                   'Prüfen Sie bei wiederholtem Auftreten die Schreibrechte und den freien Speicherplatz.\n\n'
+                   f'{fehler}')
+        ctypes.windll.user32.MessageBoxW(None, hinweis, 'ANA – Datensicherung', 0x40010)
+        return
     # Änderung nach 2.05.00: Vollsicherung auch beim nativen Fensterschließen vollständig abwarten.
     app.on_shutdown(vollsicherung.beim_beenden)
     # Änderung nach 2.05.01: Bei jedem Programmstart bildschirmfüllend mit Fenster-X öffnen.
@@ -956,7 +966,9 @@ def main():
 
     # Änderung 2.049: Nur den gemeinsamen Rahmen gestalten; Tabellen und Editieraufrufe bleiben unverändert.
     ui.colors(primary='#1761a0', secondary='#526879')
-    ui.add_css((RESSOURCEN / 'ana-ui.css').read_text(encoding='utf-8'))
+    # Änderung 2.08.00: Das Stylesheet wird in die Windows-EXE eingebettet.
+    stilordner = Path(__file__).resolve().parents[1] / 'ressourcen'
+    ui.add_css((stilordner / 'ana-ui.css').read_text(encoding='utf-8'))
 
     # Änderung 2.049: Mehr Platz für Symbol und Buchungsvorlagen in einer Zeile.
     with ui.left_drawer(bordered=True).props('width=260 breakpoint=900').classes('ana-sidebar') as navigation:

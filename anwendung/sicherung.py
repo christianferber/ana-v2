@@ -2,8 +2,25 @@
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from datetime import datetime
+
+
+def sicherung_umbenennen(temp, zielordner):
+    # Kurze Windows-Sperren abwarten, ohne die Daten erneut zu kopieren.
+    for pause in (0, 0.1, 0.2, 0.4, 0.8, 1, 1, 1):
+        if pause:
+            time.sleep(pause)
+        try:
+            temp.rename(zielordner)
+            return
+        except OSError as fehler:
+            # Nur Zugriff verweigert, Freigabe- und Sperrverletzungen wiederholen.
+            if getattr(fehler, 'winerror', None) not in (5, 32, 33):
+                raise
+            letzter_fehler = fehler
+    raise letzter_fehler
 
 
 class Sicherung:
@@ -49,7 +66,7 @@ class Sicherung:
                     shutil.copy2(item, temp / item.name)
                 elif item.is_dir():
                     shutil.copytree(item, temp / item.name)
-            temp.rename(zielordner)
+            sicherung_umbenennen(temp, zielordner)
         finally:
             if temp.exists():
                 shutil.rmtree(temp)

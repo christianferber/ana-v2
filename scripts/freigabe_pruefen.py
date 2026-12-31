@@ -15,6 +15,8 @@ def main():
         ('Buchungsmanagement aus PDF-Kontoauszügen', ['-m', 'tests.buchungsmanagement_pruefen']),
         # Änderung nach 2.05.00: ZIP-Vollsicherung mit lokalen Beispieldaten und Fehlerfällen prüfen.
         ('Vollsicherung als ZIP', ['-m', 'tests.vollsicherung_pruefen']),
+        # Änderung: Keine echten Druckaufträge im Prüflauf.
+        ('Druckmanagement mit simulierter Ausgabe', ['-m', 'tests.druckmanagement_pruefen']),
         # Änderung nach 2.049: Neue Verbrauchsübersicht gegen lokale Jahresdateien prüfen.
         ('Verbrauchsstatistik aus Jahresabrechnungen', ['-m', 'tests.verbrauchsstatistik_pruefen']),
         # Änderung nach 2.049: Serienbriefmarkierungen mit echten lokalen Dokumenten prüfen.

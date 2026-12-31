@@ -64,7 +64,40 @@ def einstellungen_pruefen(werte, arbeitsordner):
         raise ValueError('Das Sicherungsziel muss ein Ordner sein.')
 
 
+# Änderung: Manuelle und automatische ZIPs desselben Datenbestands zählen sieben Tage.
+def aktuell(arbeitsordner, ziel):
+    from zipfile import LargeZipFile
+    if not ziel.is_dir():
+        return False
+    quelle = Path(arbeitsordner).resolve()
+    kennung = hashlib.sha256(os.path.normcase(str(quelle)).encode('utf-8')).hexdigest()
+    jetzt = datetime.now()
+    for pfad in sorted(ziel.glob('ANA-Vollsicherung-*.zip'), reverse=True):
+        if not ARCHIVNAME.fullmatch(pfad.name) or pfad.is_symlink():
+            continue
+        try:
+            datum = datetime.strptime(pfad.name, 'ANA-Vollsicherung-%Y%m%d-%H%M%S-%f.zip')
+            if not jetzt - timedelta(days=7) < datum <= jetzt:
+                continue
+            with ZipFile(pfad) as archiv:
+                info = archiv.getinfo('Sicherungsinformation.json')
+                if info.file_size > 4096:
+                    continue
+                daten = json.loads(archiv.read(info))
+                if (isinstance(daten, dict) and daten.get('format') == 1
+                        and daten.get('arbeitsordner_kennung') == kennung
+                        and daten.get('erstellt') == datum.isoformat()
+                        and 'Programmeinstellungen/ana.ini' in archiv.namelist()):
+                    return True
+        except (OSError, ValueError, KeyError, BadZipFile, LargeZipFile, RuntimeError):
+            continue
+    return False
+
+
 def dateiliste(quelle, ziel):
+    # Änderung: Nur ANA-Unterordner durchlaufen. Die aktive INI wird separat gesichert.
+    from anwendung.einstellungen import pfade_erstellen
+    verwaltet = {Path(pfad) for key, pfad in pfade_erstellen(quelle).items() if key.startswith('ordner_')}
     # Änderung: Keine Verknüpfungen verfolgen und keine Sicherung in sich selbst aufnehmen.
     dateien = []
     def fehler_melden(fehler):
@@ -74,6 +107,8 @@ def dateiliste(quelle, ziel):
         behalten = []
         for name in sorted(unterordner):
             pfad = basis / name
+            if basis == quelle and pfad not in verwaltet:
+                continue
             if pfad.resolve() == ziel or name in PROJEKTORDNER:
                 continue
             if pfad.is_symlink() or pfad.is_junction():
@@ -82,6 +117,8 @@ def dateiliste(quelle, ziel):
         unterordner[:] = behalten
         # Änderung: Auch leere Datenordner müssen wiederherstellbar bleiben.
         dateien.append((basis, 0, None))
+        if basis == quelle:
+            continue
         for name in sorted(namen):
             pfad = basis / name
             if ARCHIVNAME.fullmatch(name) or name.startswith('.ana-vollsicherung-'):

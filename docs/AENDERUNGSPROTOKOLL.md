@@ -1,5 +1,21 @@
 # Technisches Änderungsprotokoll
 
+## Version 2.08.00 – 31.12.2026
+
+- PyInstaller bindet das Stylesheet in die EXE ein. Im Ressourcenordner des Downloads liegen nur Bilder und Symbole.
+- Der Strukturvergleich prüft die Fehlerbehandlung der Startsicherung. Der Praxislauf prüft die Druckschaltflächen und die Wochenfrist nach einer manuellen Sicherung.
+
+- 31.12.2026 – Stapeldruck mit ShellExecuteEx und DDEWAIT in einem separaten STA-Prozess pro Serie wegen OLE-Fehler 0x8007057f. Sammelauswahl, Abbruchsignal mit unterbrechbarer Pause und getrennte Zählung übersprungener Dateien ergänzt.
+
+- 31.12.2026 – Beim Umbenennen der Datenbanksicherung werden Windows-Fehler 5, 32 und 33 über insgesamt 4,5 Sekunden siebenmal erneut versucht. Bei anhaltendem Dateifehler endet der Start mit einem Windows-Hinweis.
+
+- Der Fortschrittsbalken zählt bearbeitete Druckaufträge einschließlich fehlgeschlagener Übergaben. Die Statuszeile nennt während der Pause die nächste Datei.
+- Das Druckmanagement übergibt den vorhandenen ANA-Downloads-Ordner als Startpfad an den nativen Ordnerdialog. Ohne diesen Ordner bleibt die Standardauswahl erhalten.
+
+- Beim Beenden prüft ANA die letzten sieben Tage anhand von Archivname, Arbeitsordnerkennung und Erstellungszeit. Manuelle ZIPs zählen mit. Datenbankkopien bleiben unverändert.
+- Die ZIP-Auswahl verwendet die von `pfade_erstellen` gelieferten Unterordner und die aktive INI.
+- Das Druckmanagement liest lokale und verbundene Windows-Drucker aus. Für jede ausgewählte Datei ruft ANA separat `printto` auf. Die Pause beginnt nach Rückkehr des Aufrufs. Die zugeordnete Windows-Anwendung übernimmt den Druck.
+
 ## 2.07.00 – 26.12.2026
 
 - Serienbrief mit ButtonFortschritt und NiceGUI-Hintergrundausführung. Der erste Einzelbrief dient als Basis für _gesamt.docx. Weitere formatierte Briefinhalte derselben Vorlage folgen als neue Word-Abschnitte mit Seitenwechsel.

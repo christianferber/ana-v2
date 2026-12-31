@@ -15,12 +15,18 @@ class WerkzeugeOberflaeche:
         with ui.tabs().classes('w-full') as tabs:
             pdf = ui.tab('PDF-Zusammenführung', icon='picture_as_pdf')
             konto = ui.tab('Buchungsmanagement', icon='account_balance')
+            # Änderung: Eigener Bereich für den verzögerten Stapeldruck.
+            druck = ui.tab('Druckmanagement', icon='print')
         with ui.tab_panels(tabs, value=pdf, keep_alive=True).classes('w-full'):
             with ui.tab_panel(pdf):
                 self.tools_ui()
             with ui.tab_panel(konto):
                 self.buchungsmanagement = BuchungsmanagementOberflaeche(self.anwendung)
                 self.buchungsmanagement.aufbauen()
+            with ui.tab_panel(druck):
+                from anwendung.druckmanagement import aufbauen
+                # Änderung: Den aktuellen ANA-Downloads-Pfad für die Ordnerwahl bereitstellen.
+                aufbauen(self.anwendung)
 
     # Änderung: Bisherige gemeinsame Pfade über die Anwendung lesen.
     def __init__(self, anwendung):

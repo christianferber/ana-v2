@@ -15,8 +15,16 @@ def hauptfenster_vergleichen(alt, neu):
     def gleich(links, rechts):
         assert ast.dump(links) == ast.dump(rechts)
 
-    for vorher, nachher in zip(alt.body[:2], neu.body[:2]):
-        gleich(vorher, nachher)
+    # Änderung 2.08.00: Dieselbe Startsicherung, bei Dateifehler mit Hinweis beenden.
+    gleich(alt.body[0], neu.body[0])
+    start = neu.body[1]
+    assert isinstance(start, ast.Try) and len(start.body) == 1
+    gleich(alt.body[1], start.body[0])
+    assert not start.orelse and not start.finalbody and len(start.handlers) == 1
+    fehler = start.handlers[0]
+    assert ast.unparse(fehler.type) == 'OSError'
+    assert ast.unparse(fehler.body[-2].value.func) == 'ctypes.windll.user32.MessageBoxW'
+    assert isinstance(fehler.body[-1], ast.Return)
     gleich(alt.body[-1], neu.body[-1])
     # Änderung nach 2.05.00: Den zusätzlichen Shutdown-Hook ausdrücklich prüfen.
     hooks = [k for k in ast.walk(neu) if isinstance(k, ast.Call)

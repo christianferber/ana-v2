@@ -450,7 +450,8 @@ def _testen(prozesse, rueckverguetung=False):
                 assert js("document.querySelectorAll('.ana-settings-operator .q-field').length === 5")
                 einstellungstab('Datensicherung')
                 assert js("document.querySelector('.ana-backup-settings').innerText.includes('Jetzt sichern')")
-                assert js("document.querySelector('.ana-backup-settings').innerText.includes('Bei Programmbeendigung sichern')")
+                # Änderung 2.08.00: Der Dialog nennt die Wochenfrist ausdrücklich.
+                assert js("document.querySelector('.ana-backup-settings').innerText.includes('Beim Beenden sichern, wenn seit 7 Tagen keine Vollsicherung vorliegt')")
                 assert js("document.querySelector('.ana-backup-retention').getClientRects().length === 0")
                 # Änderung: Pfadwahl zuerst, Aufräumen an dritter Stelle.
                 assert js("document.querySelector('.ana-backup-settings .q-checkbox').textContent.includes('Pfad relativ zum Programmordner speichern')")
@@ -692,7 +693,7 @@ def _testen(prozesse, rueckverguetung=False):
                 assert len(list(sicherungsziel.glob('ANA-Vollsicherung-*.zip'))) == 1
                 print('Vollsicherung: gespeicherte Optionen, ZIP-Lauf, stabiler Dialog, textfreier Balken und monotoner Gesamtfortschritt bestanden.', flush=True)
 
-                # Änderung: Natives Fenster-X auslösen; reale automatische Sicherung abwarten.
+                # Änderung: 2.08.00 – Nach manueller Sicherung darf Fenster-X keine zweite ZIP erzeugen.
                 SCHRITT = 'Vollsicherung bei nativem Fenster-X'
                 import win32con
                 import win32gui
@@ -725,10 +726,13 @@ def _testen(prozesse, rueckverguetung=False):
                     time.sleep(.1)
                 else:
                     raise TimeoutError('Automatische Sicherung oder Programmende nicht abgeschlossen')
-                assert anzeige_gesehen
-                assert len(list(sicherungsziel.glob('ANA-Vollsicherung-*.zip'))) == 2
+                assert not anzeige_gesehen
+                assert len(list(sicherungsziel.glob('ANA-Vollsicherung-*.zip'))) == 1
                 from zipfile import ZipFile
-                jetzt = bestand(kopie)
+                # Änderung 2.08.00: Nur verwaltete Ordner gehören in die ZIP.
+                from anwendung.einstellungen import pfade_erstellen
+                ordner = {Path(p).name for k, p in pfade_erstellen(kopie).items() if k.startswith('ordner_')}
+                jetzt = {p: wert for p, wert in bestand(kopie).items() if Path(p).parts[0] in ordner}
                 for archiv in sicherungsziel.glob('ANA-Vollsicherung-*.zip'):
                     with ZipFile(archiv) as zipdatei:
                         assert zipdatei.testzip() is None
@@ -736,7 +740,7 @@ def _testen(prozesse, rueckverguetung=False):
                                      for n in zipdatei.namelist() if n.startswith('Arbeitsordner/') and not n.endswith('/')}
                         assert gesichert == jetzt
                         assert zipdatei.read('Programmeinstellungen/ana.ini') == (run / 'ana.ini').read_bytes()
-                print('Fenster-X: native Fortschrittsanzeige, automatische ZIP-Sicherung und vollständige Daten/INI bestanden.', flush=True)
+                print('Fenster-X: Wochenfrist nach manueller ZIP und verwaltete Daten/INI bestanden.', flush=True)
         assert bestand(daten) == originalbestand
         # Änderung: Das Startfenster muss sich nach Verbindung selbständig geschlossen haben.
         assert (run / 'startanzeige-geschlossen.txt').is_file()

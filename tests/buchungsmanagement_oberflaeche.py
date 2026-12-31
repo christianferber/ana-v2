@@ -1,5 +1,6 @@
 """Änderung nach 2.06.00: Buchungsmanagement im regulären lokalen Praxislauf bedienen."""
 import json
+import time
 from pathlib import Path
 
 from anwendung.buchungsmanagement import (
@@ -27,6 +28,14 @@ def pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl):
     klicken(tab('Tools'))
     warten('Boolean(' + tab('PDF-Zusammenführung') + ')')
     assert js('(' + tab('PDF-Zusammenführung') + ").getAttribute('aria-selected')==='true'")
+    # Änderung 2.08.00: Nach dem Tabwechsel die Position der drei Reiter abwarten.
+    # Die neuen Bedienelemente ohne Druckauftrag in der laufenden App prüfen.
+    time.sleep(.6)
+    klicken(tab('Druckmanagement'))
+    for text in ('Alle auswählen', 'Alle abwählen', 'Drucken', 'Abbrechen'):
+        warten("Array.from(document.querySelectorAll('button')).some(e=>e.getClientRects().length && "
+               "e.querySelector('.q-btn__content > .block')?.textContent.trim()===" + json.dumps(text) + ")")
+    time.sleep(.6)
     klicken(tab('Buchungsmanagement'))
     warten("Boolean(document.querySelector('.ana-buchungsmanagement')?.getClientRects().length)")
     dialog = "document.querySelector('.ana-kontomanager-dialog')"

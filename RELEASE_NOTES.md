@@ -5,6 +5,20 @@
 
 <!-- Änderung 2.06.01: Geprüften Quellstand bereitstellen; sichtbare Version bleibt 2.06. -->
 <!-- Änderung 2.06.02: Verbesserungen an Statistik, Einstellungen und Rechnungsprüfung gebündelt. -->
+## Version 2.08 – 31.12.2026
+
+- Im Druckmanagement können Sie alle gefundenen Dateien auf einmal auswählen oder abwählen. „Abbrechen“ beendet auch eine Druckpause sofort. Bereits gestartete Druckaufträge bleiben bestehen.
+- ANA startet die Druckübergabe getrennt von der Oberfläche, um Windows-Startfehler beim Drucken zu vermeiden. Schlägt eine Übergabe fehl, sehen Sie den Fehler beim Dateinamen.
+
+- ANA wartet beim Abschließen der Datenbanksicherung kurz auf gesperrte Ordner. Bleibt der Zugriff beim Start blockiert, erhalten Sie einen Hinweis zur Behebung.
+
+- Beim Drucken zeigt ANA den Dateinamen, die Dokumentnummer und den Fortschritt der Übergabe an Windows. In Druckpausen sehen Sie, welche Datei als Nächstes folgt.
+- Die Ordnerauswahl im Druckmanagement öffnet sich im Ordner „Downloads“ des ANA-Arbeitsordners, sofern er vorhanden ist.
+
+- Unter „Tools → Druckmanagement“ können Sie die Dateien eines Ordners einzeln abwählen, einen Windows-Drucker auswählen und die Pause zwischen Aufträgen einstellen. Voreingestellt sind 10 Sekunden. Unterordner bleiben unberücksichtigt.
+- ANA erstellt beim Beenden nur dann automatisch eine ZIP-Sicherung, wenn im Sicherungsziel keine Sicherung desselben Arbeitsordners aus den letzten sieben Tagen liegt. „Jetzt sichern“ ist jederzeit möglich.
+- Die ZIP-Datei enthält nur die von ANA verwalteten Unterordner und die Programmeinstellungen. Bitte sichern Sie eigene Ordner und lose Dateien im Arbeitsordner separat.
+
 ## Version 2.07 – 26.12.2026
 
 - Neu: Im Word-Ordner liegt zusätzlich `_gesamt.docx` mit allen Serienbriefen in der Reihenfolge der Mitgliederliste. Jeder Brief beginnt auf einer neuen Seite.

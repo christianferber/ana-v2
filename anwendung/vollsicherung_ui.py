@@ -95,7 +95,11 @@ class VollsicherungSteuerung:
                 # Änderung: Eine bei Programmende laufende Sicherung nicht doppelt erstellen.
                 return
             if werte['automatisch']:
-                sicherung_beim_beenden_anzeigen(self, starten=werte)
+                # Änderung: Wochenfrist vor dem Öffnen des Fortschrittsfensters prüfen.
+                from anwendung.vollsicherung import aktuell
+                einstellungen_pruefen(werte, self.anwendung.arbeitsordner)
+                if not aktuell(self.anwendung.arbeitsordner, Path(werte['ordner']).expanduser()):
+                    sicherung_beim_beenden_anzeigen(self, starten=werte)
         except Exception:
             # Änderung: Ein fehlendes Sicherungsziel darf keinen stillen Erfolg vortäuschen.
             native_fehler_anzeigen('Die Sicherung beim Programmende konnte nicht erstellt werden. Bitte Sicherungseinstellungen, Zielordner und Zugriffsrechte prüfen.')
@@ -194,7 +198,8 @@ def sicherungseinstellungen_aufbauen(ansicht, ziel):
     with ziel:
         ui.label('Datensicherung').classes('ana-settings-section')
         with ui.column().classes('w-full ana-backup-settings'):
-            ui.label('ZIP mit allen gespeicherten Daten im Arbeitsordner und den Programmeinstellungen. Nicht gespeicherte Eingaben werden nicht übernommen.').classes('ana-settings-note')
+            # Änderung: Umfang und Abstand der automatischen ZIPs sichtbar machen.
+            ui.label('Gesichert werden die von ANA verwalteten Unterordner und die Programmeinstellungen. Lose Dateien im Arbeitsordner bleiben ausgeschlossen.').classes('ana-settings-note')
             ansicht.backup_ordner = ui.input('Sicherungsordner', value=werte['ordner']).classes('w-full')
             # Änderung: Beim Umschalten bleibt das Ziel gleich, auch bei anderer Platte.
             def pfad_anzeigen():
@@ -219,7 +224,7 @@ def sicherungseinstellungen_aufbauen(ansicht, ziel):
             # Änderung: Die Pfadoption direkt unter der Ordnerauswahl zuerst anzeigen.
             relativ = bool(werte['ordner']) and not Path(werte['ordner']).is_absolute()
             ansicht.backup_relativ = ui.checkbox('Pfad relativ zum Programmordner speichern', value=relativ, on_change=pfad_anzeigen)
-            ansicht.backup_automatisch = ui.checkbox('Bei Programmbeendigung sichern', value=werte['automatisch'])
+            ansicht.backup_automatisch = ui.checkbox('Beim Beenden sichern, wenn seit 7 Tagen keine Vollsicherung vorliegt', value=werte['automatisch'])
             ansicht.backup_aufraeumen = ui.checkbox('Alte Vollsicherungen nach erfolgreicher Sicherung aufräumen', value=werte['aufraeumen'])
             # Änderung: Wochen nur bei aktiviertem Aufräumen zeigen; gewählten Wert erhalten.
             with ui.column().classes('w-full ana-backup-retention').bind_visibility_from(ansicht.backup_aufraeumen, 'value'):

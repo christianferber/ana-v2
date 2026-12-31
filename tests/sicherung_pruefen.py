@@ -84,6 +84,30 @@ def pruefen():
             if fall == 'voll':
                 assert len(list((rechts / 'Sicherungen').iterdir())) == 9
                 assert all(not (rechts / 'Sicherungen' / str(n)).exists() for n in range(4))
+            # Kurzzeitige und dauerhafte Windows-Sperren an der lokalen Beispielkopie prüfen.
+            if fall == 'beispieldaten':
+                umbenennen = Path.rename
+                def kurz_gesperrt(pfad, ziel):
+                    if versuche.call_count <= 2:
+                        raise PermissionError(13, 'Gesperrt', None, 5)
+                    return umbenennen(pfad, ziel)
+
+                with patch.object(Path, 'rename', autospec=True, side_effect=kurz_gesperrt) as versuche, \
+                        patch('anwendung.sicherung.time.sleep') as warten:
+                    hilfe.db_sichern('Kurzsperre')
+                    assert warten.call_count == 2
+                kopie, = (rechts / 'Sicherungen').glob('* Kurzsperre')
+                assert bestand(kopie) == bestand(rechts / 'Datenbank')
+                vorher = bestand(rechts)
+                with patch.object(Path, 'rename', side_effect=PermissionError(13, 'Gesperrt', None, 5)), \
+                        patch('anwendung.sicherung.time.sleep') as warten:
+                    try:
+                        hilfe.db_sichern('Dauersperre')
+                    except PermissionError:
+                        assert warten.call_count == 7
+                    else:
+                        raise AssertionError('Dauersperre wurde übergangen')
+                assert bestand(rechts) == vorher
         # Änderung: Abweichende Höchstzahl und fremde Dateien unverändert behandeln.
         for ziel in (links, rechts):
             (ziel / 'Sicherungen/fremde-datei.txt').write_text('erhalten', encoding='utf-8')

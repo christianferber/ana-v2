@@ -32,7 +32,11 @@ def pruefen():
         root = Path(tmp)
         daten, ziel = root / 'daten', root / 'zip'
         shutil.copytree(quelle, daten)
-        (daten / 'Leerer Ordner').mkdir()
+        # Änderung: Fremde Ordner und lose Dateien dürfen nicht ins ZIP gelangen.
+        (daten / 'Vorlagen' / 'Leerer Ordner').mkdir(parents=True)
+        (daten / 'Privat').mkdir()
+        (daten / 'Privat' / 'a.txt').touch()
+        (daten / 'lose.txt').touch()
         ini = root / 'ana.ini'
         config = configparser.ConfigParser()
         config['Anwendung'] = dict(Arbeitsordner=str(daten))
@@ -41,6 +45,8 @@ def pruefen():
         assert werte == dict(ordner='', automatisch=False, aufraeumen=False, wochen=12, mindestanzahl=0)
         werte.update(ordner=str(ziel))
         vorher = bestand(daten)
+        erlaubt = {'Abrechnungen', 'Rückvergütungen', 'Datenbank', 'Logs', 'Vorlagen', 'Downloads', 'Sicherungen'}
+        erwartet = {p: wert for p, wert in vorher.items() if p.parts[0] in erlaubt}
         meldungen = []
         texte = []
         def fortschritt(wert, text):
@@ -59,21 +65,22 @@ def pruefen():
             assert zipdatei.testzip() is None
             inhalt = {Path(n.removeprefix('Arbeitsordner/')): hashlib.sha256(zipdatei.read(n)).digest()
                       for n in zipdatei.namelist() if n.startswith('Arbeitsordner/') and not n.endswith('/')}
-            assert inhalt == vorher
-            assert 'Arbeitsordner/Leerer Ordner/' in zipdatei.namelist()
+            assert inhalt == erwartet
+            assert 'Arbeitsordner/Vorlagen/Leerer Ordner/' in zipdatei.namelist()
+            assert 'Arbeitsordner/Privat/' not in zipdatei.namelist()
             assert zipdatei.read('Programmeinstellungen/ana.ini') == ini.read_bytes()
             info = zipdatei.read('Sicherungsinformation.json')
         assert bestand(daten) == vorher
         # Änderung: Wiederherstellung der kompletten gespeicherten Daten bytegleich prüfen.
         with ZipFile(archiv) as zipdatei:
             zipdatei.extractall(root / 'wiederhergestellt')
-        assert bestand(root / 'wiederhergestellt/Arbeitsordner') == vorher
+        assert bestand(root / 'wiederhergestellt/Arbeitsordner') == erwartet
 
         # Änderung: Eine große Datei zählt beim Schreiben und Prüfen im selben Maßstab.
         # Damit fällt sowohl eine 90/7-Prozent-Aufteilung als auch Fortschritt nur je Datei auf.
         testdaten = root / 'fortschrittsdaten'
-        testdaten.mkdir()
-        (testdaten / 'grosse-datei.bin').write_bytes(b'x' * (4 * 1024 * 1024 + 17))
+        (testdaten / 'Downloads').mkdir(parents=True)
+        (testdaten / 'Downloads' / 'grosse-datei.bin').write_bytes(b'x' * (4 * 1024 * 1024 + 17))
         fortschritte, pruefbeginn = [], []
         def zip_oeffnen(datei, mode='r', **kwargs):
             if mode == 'r':
@@ -128,7 +135,7 @@ def pruefen():
                 raise AssertionError('Schreibfehler übergangen')
         assert bestand(ziel) == sicherungen
         assert not list(ziel.glob('.ana-vollsicherung-*'))
-        aenderung = daten / 'Veraenderung.txt'
+        aenderung = daten / 'Vorlagen' / 'Veraenderung.txt'
         aenderung.write_text('vorher')
         geaendert = False
         def veraendern(wert, text):
@@ -191,6 +198,11 @@ def pruefen():
         assert steuerung.status.fertig and steuerung.status.fehler is None
         with patch('anwendung.vollsicherung_ui.sicherung_beim_beenden_anzeigen') as anzeigen:
             steuerung.beim_beenden()
+            # Änderung: Manuelle Sicherung zählt bis zum Ablauf der Woche.
+            anzeigen.assert_not_called()
+            with patch('anwendung.vollsicherung.datetime', wraps=datetime) as zeit:
+                zeit.now.return_value = datetime.now() + timedelta(days=7)
+                steuerung.beim_beenden()
             assert anzeigen.call_args.kwargs['starten']['automatisch']
         config['Sicherung']['BeiProgrammende'] = 'nein'
         ini_datei_schreiben(ini, config)
