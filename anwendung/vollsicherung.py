@@ -130,7 +130,23 @@ def dateiliste(quelle, ziel):
     return dateien
 
 
-def vollsicherung_erstellen(arbeitsordner, ini, werte, fortschritt=lambda wert, text: None):
+# Nach 2.09.00: Ein fehlendes Sicherungsziel beim Beenden niemals neu anlegen.
+def vorhandenes_sicherungsziel(ordner):
+    if not str(ordner).strip():
+        raise ValueError('Die Sicherung konnte nicht durchgeführt werden, da kein Sicherungsordner angegeben ist.')
+    ziel = Path(ordner).expanduser().absolute()
+    # Windows kann bei getrennten Netzlaufwerken einen Zugriffsfehler melden.
+    try:
+        vorhanden = ziel.is_dir()
+    except OSError as fehler:
+        raise ValueError(f'Die Sicherung konnte nicht durchgeführt werden, da der Ordner „{ziel}“ nicht erreichbar ist.') from fehler
+    if not vorhanden:
+        raise ValueError(f'Die Sicherung konnte nicht durchgeführt werden, da der Ordner „{ziel}“ nicht existiert.')
+    return ziel
+
+
+def vollsicherung_erstellen(arbeitsordner, ini, werte, fortschritt=lambda wert, text: None,
+                            *, beim_beenden=False):
     # Änderung: Nur gespeicherte Dateien lesen; Fachberechnung und Datenbestände nicht verändern.
     einstellungen_pruefen(werte, arbeitsordner)
     if not werte['ordner'].strip():
@@ -139,7 +155,12 @@ def vollsicherung_erstellen(arbeitsordner, ini, werte, fortschritt=lambda wert, 
     ziel = Path(werte['ordner']).expanduser().resolve()
     if not quelle.is_dir():
         raise ValueError('Der Arbeitsordner ist nicht verfügbar.')
-    ziel.mkdir(parents=True, exist_ok=True)
+    # Auch wenn das Ziel nach der ersten Prüfung verschwindet, darf nur der
+    # manuelle Aufruf einen Ordner anlegen.
+    if beim_beenden:
+        vorhandenes_sicherungsziel(ziel)
+    else:
+        ziel.mkdir(parents=True, exist_ok=True)
     fortschritt(0, FORTSCHRITT_TEXT)
     dateien = dateiliste(quelle, ziel)
     # Änderung: Programmeinstellungen zusätzlich aufnehmen, auch bei externem Arbeitsordner.

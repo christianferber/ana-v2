@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 import win32api
 import win32event
@@ -26,6 +27,16 @@ def beendet(pid, wartezeit=0):
 
 def pruefen():
     basis = Path(__file__).resolve().parents[1]
+    # 2.10.00: Derselbe Skriptpfad ist beim Build kein laufendes Programm.
+    skript = str(basis / 'ana_start.py')
+    prozesse = [
+        dict(Name='python.exe', ExecutablePath=sys.executable, ProcessId=1,
+             CommandLine=subprocess.list2cmdline([sys.executable, '-m', 'PyInstaller', skript])),
+        dict(Name='python.exe', ExecutablePath=sys.executable, ProcessId=2,
+             CommandLine=subprocess.list2cmdline([sys.executable, skript])),
+    ]
+    with patch('tests.testprozesse.prozessliste', return_value=prozesse):
+        assert ana_prozesse(basis) == [2]
     with tempfile.TemporaryDirectory(dir=basis / '.lokal') as tmp:
         for fehlerfall in (False, True):
             piddatei = Path(tmp) / ('kind-' + str(fehlerfall))

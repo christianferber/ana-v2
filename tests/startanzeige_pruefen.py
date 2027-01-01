@@ -1,4 +1,4 @@
-﻿"""Änderung: Startanzeige, Startreihenfolge und Bereinigung lokal prüfen."""
+"""Änderung: Startanzeige, Startreihenfolge und Bereinigung lokal prüfen."""
 import contextlib
 import gc
 import io
@@ -29,7 +29,41 @@ def pruefen():
     import sys
     assert 'anwendung.oberflaeche' not in sys.modules
     import ana
-    assert 'anwendung.oberflaeche' not in sys.modules
+    # Nach 2.09.00: Im eigenen Prozess genau den Colorama-Aufruf aus dem
+    # Fehlerbild unterbrechen. Der Testprozess selbst behält sein SIGINT.
+    import subprocess
+    probe = """
+import _thread
+from types import SimpleNamespace
+from colorama import initialise, win32
+import ana
+
+ana.spaetes_stoppsignal_absichern(SimpleNamespace(is_stopped=False))
+try:
+    _thread.interrupt_main()
+except KeyboardInterrupt:
+    pass
+else:
+    raise AssertionError('Tastaturabbruch im Betrieb unterdrückt')
+
+def konsolenabfrage(*args):
+    _thread.interrupt_main()
+    print('Konsolenabfrage abgeschlossen')
+    return False
+
+# Die echte atexit-Funktion läuft erst nach dem Stopp der Anwendung.
+initialise.init()
+win32._winapi_test = konsolenabfrage
+ana.spaetes_stoppsignal_absichern(SimpleNamespace(is_stopped=True))
+"""
+    # Gegenprobe ohne Schutz muss die ursprüngliche atexit-Ausnahme auslösen.
+    vorher = probe.replace('is_stopped=True', 'is_stopped=False')
+    alt = subprocess.run([sys.executable, '-c', vorher], capture_output=True, check=True)
+    assert b'KeyboardInterrupt' in alt.stderr and b'reset_all' in alt.stderr
+    ergebnis = subprocess.run([sys.executable, '-c', probe], capture_output=True, check=True)
+    assert b'Konsolenabfrage abgeschlossen' in ergebnis.stdout
+    assert b'KeyboardInterrupt' not in ergebnis.stderr and b'Exception ignored' not in ergebnis.stderr
+    # Die folgenden simulierten App-Starts dürfen den laufenden Test nicht umstellen.
     for fehler in (False, True):
         ereignisse = []
         callbacks = {}
@@ -49,9 +83,10 @@ def pruefen():
                 raise RuntimeError('Lokaler Startfehler')
             callbacks['startup']()
             callbacks['connect']()
-        app = SimpleNamespace(on_startup=lambda f: callbacks.update(startup=f),
+        # Nach 2.09.00: Die simulierte Anwendung meldet das reguläre Ende.
+        app = SimpleNamespace(is_stopped=True, on_startup=lambda f: callbacks.update(startup=f),
                               on_connect=lambda f: callbacks.update(connect=f))
-        with patch.object(ana, 'Startanzeige', Anzeige), patch.dict('sys.modules', {
+        with patch('signal.signal'), patch.object(ana, 'Startanzeige', Anzeige), patch.dict('sys.modules', {
             'anwendung.oberflaeche': SimpleNamespace(main=oberflaeche),
             'nicegui': SimpleNamespace(app=app)}):
             try:
@@ -67,7 +102,7 @@ def pruefen():
         app.is_stopped = gestoppt
         def unterbrechen():
             raise KeyboardInterrupt
-        with patch.object(ana, 'Startanzeige', Anzeige), patch.dict('sys.modules', {
+        with patch('signal.signal'), patch.object(ana, 'Startanzeige', Anzeige), patch.dict('sys.modules', {
             'anwendung.oberflaeche': SimpleNamespace(main=unterbrechen),
             'nicegui': SimpleNamespace(app=app)}):
             try:

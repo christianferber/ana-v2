@@ -94,12 +94,24 @@ def testen(rueckverguetung=False):
 
 def _testen(prozesse, rueckverguetung=False):
     global SCHRITT
-    config = ini_datei_lesen(BASIS / 'ana.ini')
+    # Nach 2.09.00: Der eigenständige Jahreslauf nutzt immer die lokale
+    # Beispielquelle, auch wenn die aktive INI auf einen anderen Bestand zeigt.
+    jahreslauf = '--jahr2026' in sys.argv
+    if jahreslauf:
+        from tests import jahreslauf_2026
+        config = ini_datei_lesen(BASIS / 'konfiguration/ana.example.ini')
+        config['Anwendung']['Arbeitsordner'] = str(BASIS.parent / '_Vorlagen/ana Beispieldaten')
+    else:
+        config = ini_datei_lesen(BASIS / 'ana.ini')
     daten = Path(config['Anwendung']['Arbeitsordner']).resolve()
     assert daten == (BASIS.parent / '_Vorlagen' / 'ana Beispieldaten').resolve()
     originalbestand = bestand(daten)
     # Änderung für v2: Rückvergütung mit der vor dem Umbau gesicherten lokalen Referenz prüfen.
-    if rueckverguetung:
+    if jahreslauf:
+        # Keine alten Referenzjahre als Ersatz für den neuen Datenbestand.
+        assert not rueckverguetung
+        fall = dict(jahr='2026', ergebnis=[])
+    elif rueckverguetung:
         faelle = json.loads((BASIS / '.lokal' / 'rueckverguetungsreferenz.json').read_text(encoding='utf-8'))
         fall = next(f for f in reversed(faelle)
                     if (daten / 'Vorlagen' / ('Vorlage-Rückvergütung-' + f['jahr'] + '.docx')).is_file())
@@ -110,8 +122,8 @@ def _testen(prozesse, rueckverguetung=False):
         fall = next(f for f in reversed(faelle) if not f['zwischenablesung']
                     and (daten / 'Vorlagen' / ('Vorlage-Abrechnung-' + f['jahr'] + '.docx')).is_file())
     jahr = fall['jahr']
-    mwst = str(fall['ergebnis'][0].get('MwSt-Satz', ''))
-    erwartete_csv = dictlist_to_csv(__import__('copy').deepcopy(fall['ergebnis']))
+    mwst = str(fall['ergebnis'][0].get('MwSt-Satz', '')) if not jahreslauf else ''
+    erwartete_csv = dictlist_to_csv(__import__('copy').deepcopy(fall['ergebnis'])) if not jahreslauf else ''
     run = BASIS / '.lokal' / ('oberflaechentest-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     run.mkdir(parents=True)
     # Änderung: Fehlersimulation bleibt auf die isolierte Test-App begrenzt.
@@ -125,7 +137,10 @@ def _testen(prozesse, rueckverguetung=False):
     # Änderung: Testkopie als vollständig eingerichteten Ordner vorbereiten.
     from anwendung.einstellungen import datenstruktur_anlegen
     datenstruktur_anlegen(kopie)
-    vorbereiten(BASIS, kopie)
+    if jahreslauf:
+        jahreslauf_2026.vorbereiten(kopie)
+    else:
+        vorbereiten(BASIS, kopie)
     if rueckverguetung:
         # Änderung für v2: Praxistest auf einen vorhandenen Datensatz begrenzen.
         # Vollständige Berechnung und Neuberechnung werden separat für alle Beispiele verglichen.
@@ -299,6 +314,18 @@ def _testen(prozesse, rueckverguetung=False):
                     knopf(text)
             SCHRITT = 'Testseite laden'
             cdp('Page.navigate', {'url': url})
+            # Nach 2.09.00: Beide vollständigen Stapel in derselben Sitzung prüfen.
+            if jahreslauf:
+                SCHRITT = 'Zählerimport und Jahreslauf 2026'
+                jahreslauf_2026.pruefen(kopie, js, cdp, warten, knopf, auswahl, eingabe, export_starten)
+                win32gui.PostMessage(hauptfenster[0], win32con.WM_CLOSE, 0, 0)
+                assert app.wait(timeout=60) == 0
+                assert (run / 'startanzeige-geschlossen.txt').is_file()
+                assert bestand(daten) == originalbestand
+                assert not any(fehler in (run / 'app.log').read_bytes() for fehler in
+                               (b'PyWin32 error', b'pythoncom error', b'KeyboardInterrupt', b'Traceback'))
+                print('Jahreslauf 2026 und Programmende bestanden. Originale unverändert.', flush=True)
+                return
             # Änderung: Kurzer lokaler Layoutlauf vermeidet Word-/OCR-Arbeit bei gezielter Kopfzeilenprüfung.
             if '--tabellenkoepfe' in sys.argv:
                 warten("Boolean(document.querySelector('.ag-root-wrapper .ag-row'))")

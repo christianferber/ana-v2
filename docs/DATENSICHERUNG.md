@@ -18,14 +18,12 @@ Dateien auf; die INI im Archiv entspricht dem zuletzt gespeicherten Stand.
 Vorher deshalb fachliche Änderungen speichern. Die Sicherung speichert keine
 offenen Eingaben und löst keine Berechnungen oder Datenbankänderungen aus.
 
-Das ZIP enthält unter `Arbeitsordner/` alle gespeicherten Dateien und leeren Ordner
-des Arbeitsordners: insbesondere Datenbank, Vorlagen, Abrechnungen, Rückvergütungen,
-Downloads, Protokolle, Betreiber-INI und vorhandene herkömmliche Datenbanksicherungen.
-<!-- Änderung nach 2.06.00: Lokale Buchungsmanagement-Einstellungen gehören zum Arbeitsordner. -->
-<!-- Änderung: Betreff-Regeln sind jetzt Teil der CSV-Datenbanken. -->
-Auch `buchungsmanagement.json` mit Ordnerpfaden und
-`Datenbank/db_buchungsmanagement.csv` mit ausgeblendeten Betreffen werden
-mitgesichert. Die CSV wird ebenfalls von den herkömmlichen Datenbanksicherungen
+<!-- Änderung: Umfang der seit 2.08 geltenden Ordnerauswahl klarstellen. -->
+Das ZIP enthält unter `Arbeitsordner/` die verwalteten Unterordner Datenbank,
+Vorlagen, Abrechnungen, Rückvergütungen, Downloads, Logs und Sicherungen.
+Lose Dateien wie `buchungsmanagement.json` und eigene Ordner bitte separat sichern.
+`Datenbank/db_buchungsmanagement.csv` mit ausgeblendeten Betreffen ist im ZIP
+enthalten. Die CSV wird ebenfalls von den herkömmlichen Datenbanksicherungen
 erfasst. Externe Kontoauszugs- und Rechnungsordner werden durch ihre Auswahl
 im Buchungsmanagement nicht automatisch Bestandteil der ANA-Vollsicherung.
 Unter `Programmeinstellungen/ana.ini` liegt zusätzlich die Programmkonfiguration,
@@ -57,8 +55,15 @@ erscheinen erst nach erfolgreichem Abschluss. Im Balken steht keine zusätzliche
 Rohzahl. Der Dialog behält seine Größe und die Schaltfläche bleibt während der
 Sicherung sichtbar, aber gesperrt. Lange Abschlusspfade scrollen im Meldungsbereich.
 
-**Bei Programmbeendigung sichern** aktiviert die Sicherung bei regulärem
-Programmende, einschließlich Fenster-X. Ein eigenes Fortschrittsfenster bleibt bis
+<!-- Nach 2.09.00: Automatische Sicherung nur in vorhandene Zielordner. -->
+**Beim Beenden sichern, wenn seit 7 Tagen keine Vollsicherung vorliegt** prüft
+beim regulären Beenden einschließlich Fenster-X zuerst den Sicherungsordner.
+Fehlt er, zeigt ANA den Pfad an. Nach **OK** endet ANA ohne Sicherung und
+ohne den Ordner anzulegen. **Jetzt sichern** kann den Ordner weiterhin anlegen.
+Ist das Ziel vorhanden, zählen auch manuelle Vollsicherungen desselben
+Arbeitsordners im gewählten Ziel für die Sieben-Tage-Frist.
+
+Bei einer fälligen Sicherung bleibt ein eigenes Fortschrittsfenster bis
 zum Abschluss sichtbar. Eine bereits laufende Sicherung wird abgewartet und nicht
 doppelt gestartet. Fehler werden auch nach Schließen des Hauptfensters angezeigt.
 <!-- Änderung nach 2.05.00: Abschluss beim Beenden kurz sichtbar bestätigen. -->

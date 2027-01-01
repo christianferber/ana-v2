@@ -285,6 +285,8 @@ class ZaehlerOberflaeche:
                         break
         else:
             ui.notify("Zählerdaten geprüft - keine Fehler gefunden", type="positive")
+            # 2.10.00: Geprüfte Importwerte zum Speichern freigeben.
+            self.zaehler_button_speichern.enable()
 
     def zaehler_speichern(self):
         # Änderung 2.033: Bisherigen Ablauf über Ansicht und gemeinsame Anwendung ausführen.

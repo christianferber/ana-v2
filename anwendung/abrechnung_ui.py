@@ -17,7 +17,9 @@ from anwendung.exportsteuerung import export_start_absichern, export_hintergrund
 from anwendung.datenhaltung import datei_oeffnen, datei_speichern
 from anwendung.berechnungen import abrechnung_berechnen
 from anwendung.berechnungen import letzte_mindestabnahme as mindestabnahme_berechnen
-from anwendung.dokumente import abrechnung_word_schreiben, abrechnung_pdf_konvertieren
+# Nach 2.09.00: Nur die Word-Automatisierung in den eigenen Prozess auslagern.
+from anwendung.dokumente import abrechnung_word_schreiben
+from anwendung.wordprozess import abrechnung_pdf_konvertieren
 from anwendung.dokumentfelder import mapping_wordfelder
 
 

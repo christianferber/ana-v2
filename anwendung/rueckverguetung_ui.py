@@ -16,7 +16,9 @@ from anwendung.buttonfortschritt import ButtonFortschritt
 from anwendung.exportsteuerung import export_start_absichern, export_hintergrund_absichern
 from anwendung.datenhaltung import datei_oeffnen, datei_speichern
 from anwendung.berechnungen import rueckverguetung_vorbereiten, rueckverguetung_berechnen
-from anwendung.dokumente import rueckverguetung_word_schreiben, rueckverguetung_pdf_konvertieren
+# Nach 2.09.00: Dieselbe isolierte Word-Anbindung wie bei der Jahresabrechnung.
+from anwendung.dokumente import rueckverguetung_word_schreiben
+from anwendung.wordprozess import rueckverguetung_pdf_konvertieren
 from anwendung.dokumentfelder import mapping_wordfelder
 
 

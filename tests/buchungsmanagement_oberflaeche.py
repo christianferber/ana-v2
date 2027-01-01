@@ -56,7 +56,9 @@ def pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl):
     knopf('Rechnungen überprüfen')
     warten("Boolean(document.querySelector('.ana-kontomanager-fortschritt'))")
     # Änderung: Lokale OCR benötigt beim ersten Lesen zusätzliche Zeit; Ergebnis lokal abgleichen.
-    warten('Boolean(' + dialog + ')', 120)
+    # 2.10.00: Auch bei hoher Systemlast die lokale OCR abwarten.
+    ocr_timeout = 420
+    warten('Boolean(' + dialog + ')', ocr_timeout)
     messungen = js('clearInterval(window.anaKontoTimer);window.anaKontoMessung')
     assert len(messungen) >= 2 and any(0 <= m['wert'] < 1 for m in messungen)
     assert messungen[-1]['wert'] == 1
@@ -126,7 +128,7 @@ def pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl):
     warten(dialog + ".querySelector('tbody')?.innerText.includes('Rechnung fehlt')")
     klicken("Array.from((" + dialog + ").querySelectorAll('tbody tr')).find(r=>r.innerText.includes('Rechnung fehlt')).querySelector('.q-checkbox')")
     knopf('Auswahl ausblenden', dialog)
-    warten("!document.querySelector('.ana-kontomanager-fortschritt')", 120)
+    warten("!document.querySelector('.ana-kontomanager-fortschritt')", ocr_timeout)
     assert ausblendungen_laden(db_datei)
     # Änderung: Auch nach Ausblenden im Rechnungsfenster zeigt jede sichtbare aktive Zeile ihre neue ID.
     regeln = ausblendungen_laden(db_datei)
@@ -144,7 +146,7 @@ def pruefen(kopie, js, klicken, warten, knopf, cdp, auswahl):
     assert js(dialog + ".querySelector('tbody [aria-label=Inaktiv]') !== null")
     klicken("Array.from((" + dialog + ").querySelectorAll('tbody tr')).find(r=>r.innerText.includes('Ausgeblendet')).querySelector('.q-checkbox')")
     knopf('Auswahl aktivieren', dialog)
-    warten("!document.querySelector('.ana-kontomanager-fortschritt')", 120)
+    warten("!document.querySelector('.ana-kontomanager-fortschritt')", ocr_timeout)
     assert ausblendungen_laden(db_datei) == []
     suchen('')
     knopf('Schließen', dialog)

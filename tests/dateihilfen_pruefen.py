@@ -413,7 +413,12 @@ def pruefen():
         if name in ('abrechnungen_word_erstellen', 'abr_pdf_process',
                     'rueckv_word_erstellen', 'rueckv_pdf_process'):
             vergleich = DokumentAufrufeErweitern(dokumentfunktionen).visit(copy.deepcopy(vergleich))
-        assert ast.dump(alte_funktionen[name]) == ast.dump(vergleich)
+        erwartet = alte_funktionen[name]
+        if name == 'check_zaehlerdaten':
+            # 2.10.00: Nur im Erfolgszweig nach der Meldung Speichern aktivieren.
+            erwartet = copy.deepcopy(erwartet)
+            erwartet.body[-1].orelse.append(ast.parse('zaehler_button_speichern.enable()').body[0])
+        assert ast.dump(erwartet) == ast.dump(vergleich)
 
     # Änderung für v2: Den Import der ausgelagerten Funktionen zusätzlich kontrollieren.
     namen = {k.name for k in modul.body if isinstance(k, ast.FunctionDef)}

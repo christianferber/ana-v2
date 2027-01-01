@@ -1,5 +1,18 @@
 # Technisches Änderungsprotokoll
 
+## Version 2.10.00 – 01.01.2027
+
+- Die Windows-Paketierung prüft die DOCX-Archive und die Versionsangabe in der Kopfzeile beider Handbücher und legt sie neben ANA.exe ab.
+- Nach erfolgreicher Prüfung des Zählerimports aktiviert die Oberfläche die Schaltfläche zum Speichern.
+- Die Testumgebung erkennt PyInstaller als Buildprozess. Der Praxistest wartet bei der Rechnungsprüfung bis zu 420 Sekunden auf die lokale Texterkennung.
+
+- Der Oberflächentest unterstützt mit `--jahr2026` den Zählerimport, die Abrechnung und die Rückvergütung in einer isolierten Datenkopie. `tests/jahreslauf_2026.py` vergleicht die Beträge und prüft beide Dokumentstapel gemäß [Testspezifikation](TESTSPEZIFIKATION.md).
+
+- Für beide PDF-Stapel startet wordprozess.py einen eigenen Prozess mit absoluten Pfaden. Die bisherigen Word-Routinen laufen dort im Hauptthread. Eine unidirektionale Pipe meldet Fortschritt und Abschluss an die Exportsteuerung.
+- Nach beendetem NiceGUI-Server ignoriert ANA bei Standard-Signalbehandlung SIGINT für den restlichen Prozessabbau. Damit kann ein verspätetes interrupt_main() die atexit-Funktionen nicht mehr unterbrechen. Colorama bleibt unverändert registriert.
+
+- Beim Beenden prüft ANA den Sicherungspfad vor der Wochenfrist und nochmals im Hintergrundthread. Nur manuelle ZIP-Sicherungen dürfen das Ziel anlegen.
+
 ## Version 2.09.00 – 31.12.2026
 
 - Der Windows-Bau signiert ANA.exe nach PyInstaller mit Authenticode und SHA-256. Das Kennwort wird lokal mit Windows-DPAPI entschlüsselt.

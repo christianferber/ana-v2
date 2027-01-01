@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from nicegui import app, ui
 import webview
 
-from anwendung.vollsicherung import einstellungen_lesen, einstellungen_pruefen, vollsicherung_erstellen
+from anwendung.vollsicherung import (einstellungen_lesen, einstellungen_pruefen,
+                                    vorhandenes_sicherungsziel, vollsicherung_erstellen)
 
 
 class VollsicherungSteuerung:
@@ -18,7 +19,8 @@ class VollsicherungSteuerung:
         self.thread = None
         self.status = SimpleNamespace(wert=0, text='', fertig=False, fehler=None, ergebnis=None)
 
-    def starten(self, werte):
+    # Nach 2.09.00: Den tatsächlichen Anlass unabhängig vom Automatik-Häkchen übergeben.
+    def starten(self, werte, *, beim_beenden=False):
         if not self.sperre.acquire(blocking=False):
             raise ValueError('Eine Sicherung läuft bereits. Bitte warten.')
         self.status = SimpleNamespace(wert=0, text='Sicherung wird vorbereitet …', fertig=False,
@@ -28,7 +30,8 @@ class VollsicherungSteuerung:
         def sichern():
             try:
                 self.status.ergebnis = vollsicherung_erstellen(
-                    self.anwendung.arbeitsordner, self.anwendung.ini, dict(werte), fortschritt)
+                    self.anwendung.arbeitsordner, self.anwendung.ini, dict(werte), fortschritt,
+                    beim_beenden=beim_beenden)
             except Exception as fehler:
                 # Änderung: Dateninhalte und interne Fehlermeldungen nicht in der Oberfläche ausgeben.
                 self.status.fehler = str(fehler) if isinstance(fehler, ValueError) else (
@@ -97,8 +100,15 @@ class VollsicherungSteuerung:
             if werte['automatisch']:
                 # Änderung: Wochenfrist vor dem Öffnen des Fortschrittsfensters prüfen.
                 from anwendung.vollsicherung import aktuell
+                # Nach 2.09.00: Bei fehlendem Ziel nur den OK-Hinweis zeigen.
+                # Weder Fortschrittsfenster noch Sicherungsthread starten.
+                try:
+                    ziel = vorhandenes_sicherungsziel(werte['ordner'])
+                except ValueError as fehler:
+                    native_fehler_anzeigen(str(fehler))
+                    return
                 einstellungen_pruefen(werte, self.anwendung.arbeitsordner)
-                if not aktuell(self.anwendung.arbeitsordner, Path(werte['ordner']).expanduser()):
+                if not aktuell(self.anwendung.arbeitsordner, ziel):
                     sicherung_beim_beenden_anzeigen(self, starten=werte)
         except Exception:
             # Änderung: Ein fehlendes Sicherungsziel darf keinen stillen Erfolg vortäuschen.
@@ -127,7 +137,7 @@ def sicherung_beim_beenden_anzeigen(steuerung, starten):
             # Änderung: Bei Anzeigefehlern trotzdem sichern und anschließend ausdrücklich informieren.
             sichtbar = False
         if starten is not None:
-            steuerung.starten(starten)
+            steuerung.starten(starten, beim_beenden=True)
         while steuerung.thread is not None and steuerung.thread.is_alive():
             if anzeige is not None:
                 sichtbar = anzeige.aktualisieren(steuerung.status) and sichtbar

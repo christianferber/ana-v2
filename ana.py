@@ -2,10 +2,19 @@
 
 import multiprocessing
 import os
+import signal
 from pathlib import Path
 
 # Änderung: Die Startanzeige vor den großen Oberflächenbibliotheken laden.
 from anwendung.startanzeige import Startanzeige
+
+
+def spaetes_stoppsignal_absichern(app):
+    # Nach 2.09.00: NiceGUI kann interrupt_main erst während der atexit-
+    # Aufrufe senden. Erst nach beendetem Server bis zum Prozessende schützen.
+    # Eigene Signalbehandlungen eines aufrufenden Programms bleiben erhalten.
+    if app.is_stopped and signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 def main():
@@ -19,11 +28,13 @@ def main():
         app.on_connect(startanzeige.bereit)
         try:
             oberflaeche_starten()
+            spaetes_stoppsignal_absichern(app)
         except KeyboardInterrupt:
             # Nach 2.08.00: NiceGUI sendet beim Schließen des nativen Fensters
             # noch ein Stoppsignal. Nur nach beendetem Shutdown ist es erwartet.
             if not app.is_stopped:
                 raise
+            spaetes_stoppsignal_absichern(app)
 
 
 def starten(ini='ana.ini'):

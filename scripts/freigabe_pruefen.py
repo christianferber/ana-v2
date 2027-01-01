@@ -31,6 +31,8 @@ def main():
         ('Exportoberfläche bei Fehlern', ['-m', 'tests.exportsteuerung_pruefen']),
         # Änderung: Ressourcenfreigabe beider PDF-Exporte bei simulierten Fehlern prüfen.
         ('Word-Fehlerbereinigung', ['-m', 'tests.word_fehlerpfade_pruefen']),
+        # Nach 2.09.00: Prozesswechsel und vollständige Übergabepfade prüfen.
+        ('Word-Hilfsprozess', ['-m', 'tests.wordprozess_pruefen']),
         # Änderung: Bei Schreib-/Kopierfehlern müssen bisherige Daten vollständig erhalten bleiben.
         ('Ausfallsicherheit von CSV und Sicherungen', ['-m', 'tests.ausfallsicherheit_pruefen']),
         # Änderung 2.047: Vier abhängige Datenbestände und Speicher-/Ladereihenfolge lokal prüfen.

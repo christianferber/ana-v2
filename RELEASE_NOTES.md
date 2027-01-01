@@ -5,6 +5,21 @@
 
 <!-- Änderung 2.06.01: Geprüften Quellstand bereitstellen; sichtbare Version bleibt 2.06. -->
 <!-- Änderung 2.06.02: Verbesserungen an Statistik, Einstellungen und Rechnungsprüfung gebündelt. -->
+## Version 2.10 – 01.01.2027
+
+### Neuerungen
+
+- Das Windows-Paket enthält jetzt das Benutzerhandbuch und die technische Dokumentation als Word-Dateien direkt neben ANA.exe.
+
+### Fehlerbehebungen
+
+- Die PDF-Erstellung für Abrechnungen und Rückvergütungen startet Word getrennt von ANA. Das hilft bei Startproblemen von Word und bei relativen Arbeitsordnern.
+- Beim Schließen von ANA unterbricht ein verspätetes Stoppsignal die letzten Konsolenausgaben nicht mehr.
+
+- Fehlt beim Beenden der Sicherungsordner, zeigt ANA den Pfad an und beendet sich nach „OK“ ohne Sicherung. Der Ordner wird dabei nicht neu angelegt.
+
+- Nach erfolgreicher Prüfung der importierten Zählerstände ist „Speichern“ wieder aktiv.
+
 ## Version 2.09 – 31.12.2026
 
 - Die Windows-Anwendung trägt jetzt die digitale Signatur „ANA Software“. Da das Zertifikat selbstsigniert ist, kann Windows beim ersten Start weiterhin warnen.

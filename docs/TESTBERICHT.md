@@ -1,3 +1,66 @@
+# Version 2.10.00 – 01.01.2027
+
+Alle 34 gebündelten Prüfungen sowie die Syntaxprüfung bestanden. Die
+isolierte Umgebung wurde um die fehlenden lokalen Beispieldaten und
+Referenzen ergänzt. Der Strukturvergleich prüft die zusätzliche Aktivierung
+von „Speichern“ im Erfolgszweig des Zählerimports ausdrücklich.
+
+Der reguläre Oberflächentest bestand nach Zeitüberschreitungen bei der OCR
+und der Suche im Rechnungsdialog im vollständigen Wiederholungslauf.
+Geprüft wurden unter anderem Rechnungszuordnung, Statistik, Abrechnung
+gegen Referenz, Word/PDF, manuelle Vollsicherung und die Wochenfrist
+beim Schließen. Die Originaldaten blieben unverändert.
+
+Zwei parallele Buildversuche brachen beim Start des Oberflächentests ab.
+Der ergänzte Test zur Unterscheidung von PyInstaller und ANA sowie die
+Tests der Startsperre und Prozessbereinigung bestanden.
+
+Der anschließende Windows-Build war erfolgreich. Signatur und Integrität
+der EXE wurden vor und nach dem Verpacken geprüft. Windows vertraut dem
+selbstsignierten Stamm auf dem Prüfgerät nicht automatisch. Die EXE aus dem
+ZIP bestand Ordnerwahl, Abbruch, Start mit Datenkopie, Versionsanzeige 2.10,
+Fenster-X und vollständige Sicherung einschließlich INI. Der Downloadordner
+stimmt mit allen neun Dateien im ZIP überein. Beide Word-Handbücher
+entsprechen den Originalen und der geprüften Seitenvorschau (8 und 10 Seiten).
+
+Der [Jahreslauf 2026](TESTSPEZIFIKATION.md) im Python-Stand ist bestanden.
+ANA importierte die angepasste Verbrauch_2026_anon.csv ohne Vorverarbeitung.
+Alle 73 Jahresendstände, Abrechnungen und Rückvergütungen stimmten mit
+den Kontrollwerten überein. Beide Stapel erreichten 100 %. Je Stapel
+bestanden 73 DOCX und 73 PDF die technische Prüfung. Keine OLE-Fehler
+oder Ausnahme beim Schließen. Die Originaldaten blieben unverändert.
+Auch die Referenzprüfung und die Syntaxprüfung der Tests bestanden.
+
+Für die Rückvergütung wurde nur in der Testkopie die Vorlage 2024 verwendet.
+Wortlaut und Layout für 2026 sind damit nicht freigegeben.
+
+Weitere PDF-Ausgaben im Python-Stand geprüft. Rückvergütung mit einem
+lokalen Beispieldatensatz über die Oberfläche berechnet, gespeichert und
+mit Word in PDF konvertiert. Kein OLE- oder atexit-Fehler im Protokoll.
+Zwei weitere Stapel mit jeweils fünf fiktiven Dokumenten, relativen Pfaden
+und Umlauten bestanden einschließlich PDF-Text und Fortschritt. Die
+PDF-Zusammenführung mit pypdf sowie die separaten DOCX-Ausgaben für
+Mitgliederlisten und Serienbriefe bestanden die lokalen Vergleichstests.
+
+Regulärer Praxislauf über die Oberfläche mit neutraler Test-INI und lokaler
+Beispieldatenkopie bestanden. 73 neue Abrechnungs-PDFs mit lesbaren Seiten,
+Programmende ohne OLE- oder atexit-Fehlermeldung. Originale unverändert.
+Beide Word-Exporte zusätzlich mit relativen Pfaden und Umlauten geprüft.
+Prozesswechsel, Wiederholung, 20 Word-Fehlerfälle, Exportsteuerung, Startanzeige,
+Dokumentvergleich, Referenz und Syntax bestanden. Keine neue EXE geprüft.
+
+Nach dem vollständigen Fehlerbild wurde ein spätes interrupt_main() in der
+Windows-Konsolenabfrage von Colorama simuliert. Die echte atexit-Funktion
+meldete ohne Schutz KeyboardInterrupt in reset_all und lief mit Schutz
+fehlerfrei durch. Ein Abbruch im Betrieb und die Abrechnungsreferenz
+wurden erneut erfolgreich geprüft. Zwei anschließende Starts mit einer
+lokalen Datenkopie endeten über Fenster-X mit Exitcode 0 ohne Traceback.
+
+Vollsicherung mit lokalen Beispieldaten und Abrechnungsreferenz bestanden.
+Fehlender Ordner beim Beenden, deaktivierte Automatik und fehlendes Ziel im
+Hintergrundthread geprüft. Kein Verzeichnis angelegt. Den Windows-Dialog
+simuliert und Pfad, einmaligen Aufruf und OK-Schaltfläche kontrolliert.
+
 # Freigabe 2.09.00 – 31.12.2026
 
 Alle 33 Freigabeprüfungen und Syntaxprüfung bestanden. Vollständiger lokaler

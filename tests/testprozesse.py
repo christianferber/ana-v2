@@ -31,6 +31,9 @@ def ana_prozesse(basis):
         befehl = (prozess['CommandLine'] or '').lower()
         pfad = (prozess['ExecutablePath'] or '').lower()
         python = name in ('python.exe', 'pythonw.exe')
+        # 2.10.00: PyInstaller erhält ana_start.py als Eingabe, startet aber keine ANA-Instanz.
+        if python and re.search(r'\s-m\s+pyinstaller(?:\s|$)', befehl):
+            continue
         test = python and 'tests.oberflaeche_pruefen' in befehl and '--app' in befehl
         fenster = python and 'multiprocessing.spawn' in befehl and prozess['ParentProcessId'] in eltern
         direkt = python and (any(str(basis / datei).lower() in befehl for datei in ('ana.py', 'ana_start.py'))

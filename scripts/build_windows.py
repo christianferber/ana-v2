@@ -51,6 +51,13 @@ def main():
         ausgabe = Path(temp) / 'ANA'
         ausgabe.mkdir()
         shutil.copy2(exe, ausgabe / 'ANA.exe')
+        # 2.10.00: Nur die beiden Handbücher zum aktuellen Build ausliefern.
+        for titel in ('Benutzerhandbuch', 'Technische-Dokumentation'):
+            dokument = basis / 'docs' / f'ANA-{titel}-{paket_version}.docx'
+            with ZipFile(dokument) as doc:
+                if doc.testzip() or paket_version.encode() not in doc.read('word/header1.xml'):
+                    raise ValueError(f'Handbuch beschädigt oder veraltet: {dokument.name}')
+            shutil.copy2(dokument, ausgabe)
         (ausgabe / 'ressourcen').mkdir()
         for bild in (basis / 'ressourcen').iterdir():
             if bild.suffix.lower() in {'.png', '.jpg', '.ico'}:

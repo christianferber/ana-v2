@@ -184,6 +184,32 @@ def pruefen():
 
         # Änderung: Doppelstarts, automatische Ausführung und Abwarten mit echter ZIP-Arbeit.
         steuerung = VollsicherungSteuerung(app)
+        # Nach 2.09.00: Fehlendes Ziel nur einmal melden, keinen Ordner anlegen.
+        fehlt = ziel / 'nicht vorhanden' / 'Archiv'
+        config['Sicherung']['Ordner'] = str(fehlt)
+        ini_datei_schreiben(ini, config)
+        with patch('anwendung.vollsicherung_ui.sicherung_beim_beenden_anzeigen') as anzeigen, \
+                patch('ctypes.windll.user32.MessageBoxW') as hinweis:
+            steuerung.beim_beenden()
+            anzeigen.assert_not_called()
+            hinweis.assert_called_once()
+            _, text, titel, stil = hinweis.call_args.args
+            assert str(fehlt) in text and 'nicht existiert' in text
+            assert titel == 'ANA – Datensicherung' and stil & 0xF == 0
+            config['Sicherung']['BeiProgrammende'] = 'nein'
+            ini_datei_schreiben(ini, config)
+            steuerung.beim_beenden()
+            hinweis.assert_called_once()
+            anzeigen.assert_not_called()
+        # Auch im Hintergrund darf ein zwischenzeitlich verschwundenes Ziel
+        # nicht erneut angelegt werden.
+        steuerung.starten(dict(werte, ordner=str(fehlt)), beim_beenden=True)
+        steuerung.thread.join(10)
+        assert steuerung.status.fertig and str(fehlt) in steuerung.status.fehler
+        assert not fehlt.parent.exists()
+        config['Sicherung']['Ordner'] = str(ziel)
+        config['Sicherung']['BeiProgrammende'] = 'ja'
+        ini_datei_schreiben(ini, config)
         steuerung.sperre.acquire()
         try:
             steuerung.starten(werte)
