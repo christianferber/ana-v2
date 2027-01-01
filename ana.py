@@ -17,6 +17,18 @@ def spaetes_stoppsignal_absichern(app):
         signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
+def stoppsignal_vorbereiten(app):
+    # Nach 2.10.00: Vor asyncio.run installieren. Uvicorn stellt beim
+    # Serverende diesen Handler wieder her, noch bevor Windows aufräumt.
+    # NiceGUI ruft interrupt_main() auf, sobald is_stopped gesetzt ist.
+    def bei_sigint(nummer, frame):
+        if not app.is_stopped:
+            signal.default_int_handler(nummer, frame)
+
+    if signal.getsignal(signal.SIGINT) is signal.default_int_handler:
+        signal.signal(signal.SIGINT, bei_sigint)
+
+
 def main():
     # Änderung: Anzeige und Fachanwendung laufen in derselben App-Instanz.
     with Startanzeige() as startanzeige:
@@ -26,6 +38,7 @@ def main():
         startanzeige.status(55, 'Oberfläche wird vorbereitet …')
         app.on_startup(lambda: startanzeige.status(85, 'Anwendungsfenster wird geöffnet …'))
         app.on_connect(startanzeige.bereit)
+        stoppsignal_vorbereiten(app)
         try:
             oberflaeche_starten()
             spaetes_stoppsignal_absichern(app)

@@ -32,6 +32,29 @@ def pruefen():
     # Nach 2.09.00: Im eigenen Prozess genau den Colorama-Aufruf aus dem
     # Fehlerbild unterbrechen. Der Testprozess selbst behält sein SIGINT.
     import subprocess
+    # Nach 2.10.00: Das native Stoppsignal genau in der Windows-Aufräumphase
+    # auslösen. Ein normaler Abbruch vor dem Stopp muss weiterhin ankommen.
+    aufraeumen = """
+import _thread, asyncio
+from types import SimpleNamespace
+import ana
+app = SimpleNamespace(is_stopped=False)
+ana.stoppsignal_vorbereiten(app)
+try:
+    _thread.interrupt_main()
+except KeyboardInterrupt:
+    pass
+else:
+    raise AssertionError('Abbruch vor dem Serverstopp fehlt')
+class TestLoop(asyncio.ProactorEventLoop):
+    def _run_forever_cleanup(self):
+        _thread.interrupt_main()
+        super()._run_forever_cleanup()
+async def beenden():
+    app.is_stopped = True
+asyncio.run(beenden(), loop_factory=TestLoop)
+"""
+    subprocess.run([sys.executable, '-c', aufraeumen], check=True, timeout=30)
     probe = """
 import _thread
 from types import SimpleNamespace

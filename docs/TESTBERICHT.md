@@ -1,3 +1,29 @@
+# Version 2.11.00 – 01.01.2027
+
+Alle 34 gebündelten Prüfungen, die Syntaxprüfung und der reguläre
+Oberflächentest sind bestanden. Nach der manuellen Sicherung erschien
+beim Schließen der Abschlussdialog. Die Wochenfrist verhinderte eine
+zweite Sicherung. Der [Jahreslauf 2026](TESTSPEZIFIKATION.md) bestand
+mit 73 Abrechnungen und 73 Rückvergütungen einschließlich der jeweiligen
+Word- und PDF-Ausgaben. Die Vorlage von 2024 kam ausschließlich in der
+Testkopie der Rückvergütung zum Einsatz. Die Originaldaten blieben unverändert.
+
+Signaltest mit gezieltem interrupt_main() während der Windows-Aufräumphase
+und Gegenprobe vor dem Serverstopp bestanden. Startanzeige, Vollsicherung
+und Abrechnungsreferenz mit lokalen Beispieldaten bestanden. Fehlendes Ziel
+und deaktivierte Automatik wurden mit simulierter Anzeige geprüft.
+
+Die Signatur und Dateiintegrität wurden vor und nach dem Verpacken
+geprüft. Der selbstsignierte Stamm ist auf dem Testsystem nicht als
+vertrauenswürdig hinterlegt. Alle neun Dateien im Downloadordner stimmen
+mit dem ZIP überein. Beide Word-Handbücher entsprechen den Originalen.
+Die Seitenansicht in Word wurde für alle acht und zehn Seiten geprüft.
+
+Die signierte EXE aus dem Freigabepaket wurde dreimal über Fenster-X geschlossen.
+Der Abschlussdialog war jeweils sichtbar. Beim ersten Lauf entstand eine
+vollständige ZIP einschließlich INI. Zwei Folgeläufe ließen die Sicherung
+unverändert. Alle drei Prozesse endeten mit Rückgabewert 0.
+
 # Version 2.10.00 – 01.01.2027
 
 Alle 34 gebündelten Prüfungen sowie die Syntaxprüfung bestanden. Die

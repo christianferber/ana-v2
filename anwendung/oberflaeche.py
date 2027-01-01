@@ -144,8 +144,9 @@ ini_betreiber = 'ana-betreiber.ini'
 # Änderung 2.06.00: Neue Freigabe mit maximiertem Start und vollständigem Windows-Paket.
 # Änderung 2.09.00: Signierte Windows-Freigabe mit korrigiertem Programmende.
 # Freigabe 2.10.00 mit aktualisierten Handbüchern.
-version = 2.10
-build_version = '2.10.00'
+# Freigabe 2.11.00 mit Abschlussdialog und abgesichertem Serverstopp.
+version = 2.11
+build_version = '2.11.00'
 zaehler_liste = []
 # Änderung 2.03: Abrechnungsdaten werden in AbrechnungOberflaeche initialisiert.
 mitglieder_db = []

@@ -743,7 +743,7 @@ def _testen(prozesse, rueckverguetung=False):
                     sichtbar = []
                     def anzeige_suchen(hwnd, _):
                         if (win32process.GetWindowThreadProcessId(hwnd)[1] in anzeige_pids
-                                and win32gui.GetWindowText(hwnd) == 'ANA – Sicherung beim Beenden'
+                                and win32gui.GetWindowText(hwnd) == 'ANA – Programm wird beendet'
                                 and win32gui.IsWindowVisible(hwnd) and not win32gui.IsIconic(hwnd)):
                             sichtbar.append(hwnd)
                     win32gui.EnumWindows(anzeige_suchen, None)
@@ -753,7 +753,8 @@ def _testen(prozesse, rueckverguetung=False):
                     time.sleep(.1)
                 else:
                     raise TimeoutError('Automatische Sicherung oder Programmende nicht abgeschlossen')
-                assert not anzeige_gesehen
+                # Nach 2.10.00: Auch ohne neue ZIP muss die Prüfung sichtbar sein.
+                assert anzeige_gesehen
                 assert len(list(sicherungsziel.glob('ANA-Vollsicherung-*.zip'))) == 1
                 from zipfile import ZipFile
                 # Änderung 2.08.00: Nur verwaltete Ordner gehören in die ZIP.

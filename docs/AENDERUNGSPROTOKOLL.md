@@ -1,5 +1,10 @@
 # Technisches Änderungsprotokoll
 
+## Version 2.11.00 – 01.01.2027
+
+- ANA installiert bei Standardbehandlung vor dem Start der Ereignisschleife einen SIGINT-Handler. Nach der Rückgabe der Signalsteuerung durch Uvicorn lässt er das verspätete NiceGUI-Signal bei gestopptem Server folgenlos durchlaufen. Während des Betriebs bleibt der Tastaturabbruch erhalten.
+- Der native Abschlussdialog begleitet bereits die Sicherungsprüfung. Ein laufender Balken zeigt Prüfphasen an. Beim Schreiben der ZIP-Datei wechselt er zum gemessenen Fortschritt. Der Dialog schließt vor einem etwaigen OK-Hinweis.
+
 ## Version 2.10.00 – 01.01.2027
 
 - Die Windows-Paketierung prüft die DOCX-Archive und die Versionsangabe in der Kopfzeile beider Handbücher und legt sie neben ANA.exe ab.

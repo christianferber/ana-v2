@@ -89,30 +89,32 @@ class VollsicherungSteuerung:
         dialog.open()
 
     def beim_beenden(self):
-        # Änderung: Dieser NiceGUI-Hook greift auch beim Schließen mit dem Fenster-X.
-        # Das Hauptfenster ist dann bereits geschlossen; deshalb eigener nativer Fortschritt.
+        # Nach 2.10.00: Ein Fenster für Prüfung, laufende und neue Sicherungen.
         try:
-            werte = einstellungen_lesen(self.anwendung.ini)
-            if self.thread is not None and self.thread.is_alive():
-                sicherung_beim_beenden_anzeigen(self, starten=None)
-                # Änderung: Eine bei Programmende laufende Sicherung nicht doppelt erstellen.
-                return
-            if werte['automatisch']:
-                # Änderung: Wochenfrist vor dem Öffnen des Fortschrittsfensters prüfen.
-                from anwendung.vollsicherung import aktuell
-                # Nach 2.09.00: Bei fehlendem Ziel nur den OK-Hinweis zeigen.
-                # Weder Fortschrittsfenster noch Sicherungsthread starten.
-                try:
-                    ziel = vorhandenes_sicherungsziel(werte['ordner'])
-                except ValueError as fehler:
-                    native_fehler_anzeigen(str(fehler))
-                    return
-                einstellungen_pruefen(werte, self.anwendung.arbeitsordner)
-                if not aktuell(self.anwendung.arbeitsordner, ziel):
-                    sicherung_beim_beenden_anzeigen(self, starten=werte)
+            sicherung_beim_beenden_anzeigen(self)
         except Exception:
-            # Änderung: Ein fehlendes Sicherungsziel darf keinen stillen Erfolg vortäuschen.
             native_fehler_anzeigen('Die Sicherung beim Programmende konnte nicht erstellt werden. Bitte Sicherungseinstellungen, Zielordner und Zugriffsrechte prüfen.')
+
+    def abschliessen(self, melden):
+        # Eine laufende manuelle Sicherung auch bei deaktivierter Automatik abwarten.
+        from anwendung.vollsicherung import aktuell
+        if self.thread is not None and self.thread.is_alive():
+            melden('Laufende Sicherung wird abgeschlossen …')
+        else:
+            werte = einstellungen_lesen(self.anwendung.ini)
+            if not werte['automatisch']:
+                return 'Automatische Sicherung ist deaktiviert.', None
+            melden('Sicherungsordner wird geprüft …')
+            try:
+                ziel = vorhandenes_sicherungsziel(werte['ordner'])
+            except ValueError as fehler:
+                return '', str(fehler)
+            einstellungen_pruefen(werte, self.anwendung.arbeitsordner)
+            melden('Letzte Sicherung und Wochenfrist werden geprüft …')
+            if aktuell(self.anwendung.arbeitsordner, ziel):
+                return 'Sicherung ist aktuell. Keine neue Sicherung erforderlich.', None
+            self.starten(werte, beim_beenden=True)
+        return None, None
 
 
 def native_fehler_anzeigen(text):
@@ -122,41 +124,52 @@ def native_fehler_anzeigen(text):
     ctypes.windll.user32.MessageBoxW(None, text, 'ANA – Datensicherung', 0x30)
 
 
-def sicherung_beim_beenden_anzeigen(steuerung, starten):
-    # Änderung: Eigenen Fensterprozess vor dem Sichern öffnen und sichtbar bestätigen lassen.
+def sicherung_beim_beenden_anzeigen(steuerung):
+    # Nach 2.10.00: Die Anzeige bleibt unabhängig vom geschlossenen Hauptfenster.
     from anwendung.sicherungsanzeige import Sicherungsanzeige
-    import time
-
     anzeige = None
     sichtbar = False
+
+    def melden(text):
+        if sichtbar:
+            anzeige.aktivitaet(text)
+
     try:
         try:
             anzeige = Sicherungsanzeige()
             sichtbar = anzeige.starten()
         except Exception:
-            # Änderung: Bei Anzeigefehlern trotzdem sichern und anschließend ausdrücklich informieren.
+            # Auch ohne Fenster die Sicherung vollständig durchführen.
             sichtbar = False
-        if starten is not None:
-            steuerung.starten(starten, beim_beenden=True)
-        while steuerung.thread is not None and steuerung.thread.is_alive():
-            if anzeige is not None:
-                sichtbar = anzeige.aktualisieren(steuerung.status) and sichtbar
-            time.sleep(.075)
-        if steuerung.thread is not None:
-            steuerung.thread.join()
-        if anzeige is not None:
-            sichtbar = anzeige.aktualisieren(steuerung.status) and sichtbar
+        abschluss, hinweis = steuerung.abschliessen(melden)
+        if abschluss is None:
+            # Derselbe Dialog zeigt ab jetzt den tatsächlichen ZIP-Fortschritt.
+            while steuerung.thread.is_alive():
+                if sichtbar:
+                    sichtbar = anzeige.aktualisieren(steuerung.status)
+                steuerung.thread.join(timeout=.075)
+            if sichtbar:
+                sichtbar = anzeige.aktualisieren(steuerung.status)
+            hinweis = steuerung.status.fehler
+            if not hinweis and not sichtbar:
+                hinweis = 'Die Sicherung ist abgeschlossen. Die Fortschrittsanzeige konnte nicht geöffnet werden.'
+            elif not hinweis and steuerung.status.ergebnis[1]:
+                hinweis = 'Die neue Sicherung ist vollständig. Einige alte Sicherungen konnten nicht gelöscht werden.'
+        elif sichtbar:
+            anzeige.aktivitaet(abschluss, fertig=True, fehler=bool(hinweis))
+    except Exception:
+        # Bei einer fehlgeschlagenen Vorprüfung sofort Platz für den OK-Hinweis machen.
+        if sichtbar:
+            anzeige.aktivitaet('', fertig=True, fehler=True)
+        raise
     finally:
-        if steuerung.thread is not None:
+        if steuerung.thread is not None and steuerung.thread.is_alive():
             steuerung.thread.join()
         if anzeige is not None:
             anzeige.schliessen()
-    if steuerung.status.fehler:
-        native_fehler_anzeigen(steuerung.status.fehler)
-    elif not sichtbar:
-        native_fehler_anzeigen('Die Sicherung ist abgeschlossen. Die Fortschrittsanzeige konnte nicht geöffnet werden.')
-    elif steuerung.status.ergebnis and steuerung.status.ergebnis[1]:
-        native_fehler_anzeigen('Die neue Sicherung ist vollständig. Einige alte Sicherungen konnten nicht gelöscht werden.')
+    # Den OK-Hinweis erst nach dem Schließen des Vordergrundfensters zeigen.
+    if hinweis:
+        native_fehler_anzeigen(hinweis)
 
 def sicherungswerte(ansicht):
     # Änderung: Noch nicht gespeicherte Auswahl wird für „Jetzt sichern“ unmittelbar verwendet.

@@ -188,9 +188,12 @@ def pruefen():
         fehlt = ziel / 'nicht vorhanden' / 'Archiv'
         config['Sicherung']['Ordner'] = str(fehlt)
         ini_datei_schreiben(ini, config)
-        with patch('anwendung.vollsicherung_ui.sicherung_beim_beenden_anzeigen') as anzeigen, \
+        # Nach 2.10.00: Prüfung im Dialog, aber kein Sicherungsstart bei fehlendem Ziel.
+        with patch.object(steuerung, 'starten') as anzeigen, \
+                patch('anwendung.sicherungsanzeige.Sicherungsanzeige') as fenster, \
                 patch('ctypes.windll.user32.MessageBoxW') as hinweis:
             steuerung.beim_beenden()
+            fenster.return_value.schliessen.assert_called_once()
             anzeigen.assert_not_called()
             hinweis.assert_called_once()
             _, text, titel, stil = hinweis.call_args.args
@@ -222,20 +225,27 @@ def pruefen():
         steuerung.starten(werte)
         steuerung.thread.join(60)
         assert steuerung.status.fertig and steuerung.status.fehler is None
-        with patch('anwendung.vollsicherung_ui.sicherung_beim_beenden_anzeigen') as anzeigen:
+        # Nach 2.10.00: Aktueller Stand und Wochenfrist erscheinen im selben Dialog.
+        with patch('anwendung.sicherungsanzeige.Sicherungsanzeige') as fenster:
+            bisher = steuerung.thread
             steuerung.beim_beenden()
             # Änderung: Manuelle Sicherung zählt bis zum Ablauf der Woche.
-            anzeigen.assert_not_called()
+            assert steuerung.thread is bisher
+            meldungen = [a.args[0] for a in fenster.return_value.aktivitaet.call_args_list]
+            assert 'Sicherungsordner' in meldungen[0] and 'Wochenfrist' in meldungen[1]
+            assert 'aktuell' in meldungen[-1]
             with patch('anwendung.vollsicherung.datetime', wraps=datetime) as zeit:
                 zeit.now.return_value = datetime.now() + timedelta(days=7)
                 steuerung.beim_beenden()
-            assert anzeigen.call_args.kwargs['starten']['automatisch']
+            assert steuerung.thread is not bisher and steuerung.status.ergebnis[0].is_file()
+            fenster.return_value.aktualisieren.assert_called()
         config['Sicherung']['BeiProgrammende'] = 'nein'
         ini_datei_schreiben(ini, config)
-        with patch('anwendung.vollsicherung_ui.sicherung_beim_beenden_anzeigen') as anzeigen:
+        with patch('anwendung.sicherungsanzeige.Sicherungsanzeige') as fenster:
             steuerung.beim_beenden()
-            anzeigen.assert_not_called()
-        with patch('anwendung.vollsicherung_ui.native_fehler_anzeigen') as melden:
+            assert 'deaktiviert' in fenster.return_value.aktivitaet.call_args.args[0]
+        with patch('anwendung.vollsicherung_ui.native_fehler_anzeigen') as melden, \
+                patch('anwendung.sicherungsanzeige.Sicherungsanzeige'):
             ini.write_text('[Sicherung]\nAufbewahrungWochen=ungueltig\n', encoding='utf-8')
             steuerung.beim_beenden()
             melden.assert_called_once()
@@ -245,7 +255,10 @@ def pruefen():
                 patch('anwendung.vollsicherung_ui.native_fehler_anzeigen') as melden:
             fenster.return_value.starten.return_value = False
             fenster.return_value.aktualisieren.return_value = False
-            sicherung_beim_beenden_anzeigen(steuerung, starten=werte)
+            # Nach 2.10.00: Die Vorprüfung gehört auch bei Anzeigeausfall zum Ablauf.
+            with patch('anwendung.vollsicherung_ui.einstellungen_lesen', return_value=dict(werte, automatisch=True)), \
+                    patch('anwendung.vollsicherung.aktuell', return_value=False):
+                sicherung_beim_beenden_anzeigen(steuerung)
             assert steuerung.status.fertig and steuerung.status.fehler is None
             assert steuerung.status.ergebnis[0].is_file()
             melden.assert_called_once()

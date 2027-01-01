@@ -5,6 +5,11 @@
 
 <!-- Änderung 2.06.01: Geprüften Quellstand bereitstellen; sichtbare Version bleibt 2.06. -->
 <!-- Änderung 2.06.02: Verbesserungen an Statistik, Einstellungen und Rechnungsprüfung gebündelt. -->
+## Version 2.11 – 01.01.2027
+
+- Beim Beenden zeigt ANA die laufende Sicherungsprüfung und gegebenenfalls den Fortschritt der Sicherung an. Der Dialog schließt automatisch.
+- Ein verspätetes Stoppsignal konnte beim Schließen unter Windows eine Fehlermeldung auslösen. ANA behandelt dieses Signal jetzt bereits während der letzten Aufräumarbeiten.
+
 ## Version 2.10 – 01.01.2027
 
 ### Neuerungen

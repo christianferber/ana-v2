@@ -63,8 +63,12 @@ ohne den Ordner anzulegen. **Jetzt sichern** kann den Ordner weiterhin anlegen.
 Ist das Ziel vorhanden, zählen auch manuelle Vollsicherungen desselben
 Arbeitsordners im gewählten Ziel für die Sieben-Tage-Frist.
 
-Bei einer fälligen Sicherung bleibt ein eigenes Fortschrittsfenster bis
-zum Abschluss sichtbar. Eine bereits laufende Sicherung wird abgewartet und nicht
+<!-- Nach 2.10.00: Ein gemeinsamer Dialog für Vorprüfung und Sicherung. -->
+„ANA – Programm wird beendet“ zeigt zuerst die Prüfung der Einstellungen,
+des Zielordners und der Wochenfrist an. Ist die Automatik ausgeschaltet oder
+die Sicherung noch aktuell, erscheint das Ergebnis kurz im selben Fenster.
+Bei einer fälligen Sicherung wechselt die Anzeige zum Fortschritt in Prozent.
+Eine bereits laufende Sicherung wird abgewartet und nicht
 doppelt gestartet. Fehler werden auch nach Schließen des Hauptfensters angezeigt.
 <!-- Änderung nach 2.05.00: Abschluss beim Beenden kurz sichtbar bestätigen. -->
 Die Fortschrittsanzeige erscheint mittig im Vordergrund. Nach erfolgreicher Sicherung
